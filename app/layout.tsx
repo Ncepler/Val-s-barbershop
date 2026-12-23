@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Oswald, Inter_Tight } from "next/font/google";
 import "./globals.css";
+import "@/components/kopp/kopp.css";
+import "./shell.css";
 
 const oswald = Oswald({
   subsets: ["latin"],
@@ -41,7 +43,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${oswald.variable} ${interTight.variable}`}>
+    <html
+      lang="en"
+      className={`${oswald.variable} ${interTight.variable}`}
+      // The curtain script adds a class before React loads.
+      suppressHydrationWarning
+    >
       <body>{children}</body>
     </html>
   );

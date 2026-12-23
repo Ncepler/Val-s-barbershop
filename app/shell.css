@@ -1,0 +1,129 @@
+/* Header, hero, sticky logo. */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 2.5vw, 2.25rem);
+  padding: 0 var(--gutter);
+  background: var(--espresso);
+  color: var(--bone);
+}
+.site-header.is-past { background: var(--bone); color: var(--espresso); box-shadow: 0 1px 0 rgb(30 20 13 / 0.18); }
+.site-mark { margin-right: auto; font-size: 1.5rem; line-height: 1; white-space: nowrap; }
+.site-mark span { font-size: 0.8rem; font-weight: 500; letter-spacing: 0.14em; margin-left: 0.35rem; }
+.site-nav { display: flex; gap: 1.75rem; font-size: 0.95rem; }
+.site-nav a { padding: 0.5rem 0; }
+.site-nav a:hover { text-decoration: underline; text-underline-offset: 0.35em; }
+.site-status { font-size: 0.9rem; }
+.site-status .open-detail { display: none; }
+.site-header .btn { min-height: 2.75rem; padding: 0 1.1rem; font-size: 0.95rem; }
+.site-call-short { display: none; }
+@media (max-width: 1023px) { .site-nav { display: none; } }
+@media (max-width: 767px) {
+  :root { --header-h: 3.75rem; }
+  .site-status, .site-call-long { display: none; }
+  .site-call-short { display: inline; }
+  .site-mark { font-size: 1.3rem; }
+  .site-mark span { display: block; font-size: 0.6rem; margin: 0.2rem 0 0; }
+}
+
+/* ── Hero ─────────────────────────────────────────────────────────────── */
+.hero {
+  --word-size: min(44vw, 74svh);
+  --word-top: calc(var(--header-h) + 3svh);
+  height: 100svh;
+  min-height: 36rem;
+  background: var(--espresso);
+  color: var(--bone);
+}
+.hero-word, .hero .kp-cl-logo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--word-top) - var(--word-size) * 0.124);
+  translate: none;
+  font-family: var(--font-oswald), "Arial Narrow", sans-serif;
+  font-weight: 700;
+  font-size: var(--word-size);
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--bone);
+}
+.hero .kp-cl-logo { display: block; }
+.hero-word { will-change: transform; }
+.hero-chair {
+  position: absolute;
+  z-index: 6;
+  bottom: 2svh;
+  left: 50%;
+  translate: -50% 0;
+  height: 67svh;
+  aspect-ratio: 508 / 832;
+  pointer-events: none;
+}
+.hero-chair img { width: 100%; height: auto; filter: drop-shadow(0 24px 40px rgb(0 0 0 / 0.55)); }
+.hero-info {
+  position: absolute;
+  inset: auto var(--gutter) clamp(1.5rem, 6svh, 4rem);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.hero-line { margin: 0; font-size: clamp(1.5rem, 2.5vw, 2.4rem); line-height: 1.12; max-width: calc(50vw - 20.5svh - var(--gutter)); }
+.hero-act { display: flex; flex-direction: column; align-items: flex-end; gap: 0.85rem; color: var(--bone-soft); font-size: 0.95rem; max-width: calc(50vw - 20.5svh - var(--gutter)); text-align: right; }
+
+@media (max-width: 767px), (max-aspect-ratio: 1/1) {
+  .hero { --word-size: 44vw; --word-top: calc(var(--header-h) + 4svh); }
+  .hero-chair { bottom: auto; top: calc(var(--word-top) + var(--word-size) * 0.58); height: min(43svh, 105vw); }
+  .hero-info { flex-direction: column; align-items: flex-start; bottom: 1.5rem; }
+  .hero-line, .hero-act { max-width: none; }
+  .hero-line { font-size: clamp(1.6rem, 7vw, 2.6rem); }
+  .hero-act { align-items: flex-start; text-align: left; }
+}
+
+/* ── Curtain ──────────────────────────────────────────────────────────── */
+html.curtain-cover .hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: var(--oxblood);
+}
+.hero .kp-sheet::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 14px;
+  border-top: 2px solid var(--brass);
+  background: repeating-linear-gradient(-45deg, #b0272a 0 9px, #f4ede0 9px 18px, #1c3f7c 18px 27px, #f4ede0 27px 36px);
+}
+
+/* ── Sticky logo ──────────────────────────────────────────────────────── */
+.sticky-logo {
+  position: fixed;
+  z-index: 40;
+  bottom: 1.25rem;
+  left: 1.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid var(--brass);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity 0.4s, transform 0.4s;
+}
+.sticky-logo img { width: 100%; height: 100%; object-fit: cover; }
+.sticky-logo.is-on { opacity: 1; transform: none; pointer-events: auto; }
+.sticky-logo.is-big { z-index: 100; transform-origin: 0 100%; width: min(60vw, 60vh, 320px); height: min(60vw, 60vh, 320px); }
+/* Until the travelling name arrives, don't show a second one behind it. */
+html[data-curtain] .hero-word { visibility: hidden; }
