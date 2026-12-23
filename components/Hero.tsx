@@ -27,7 +27,7 @@ export function Hero() {
     const fx = curtainLift(el, {
       logo: name,
       color: "var(--oxblood)",
-      hold: 100,
+      hold: 0,
       onDone: () => {
         if (cancelled) return;
         delete html.dataset.curtain;

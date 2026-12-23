@@ -127,3 +127,10 @@ html.curtain-cover .hero::after {
 .sticky-logo.is-big { z-index: 100; transform-origin: 0 100%; width: min(60vw, 60vh, 320px); height: min(60vw, 60vh, 320px); }
 /* Until the travelling name arrives, don't show a second one behind it. */
 html[data-curtain] .hero-word { visibility: hidden; }
+
+/* The letters drift down on scroll. End their layer above the hero's words so
+   bone never passes behind bone. */
+.hero [data-kp-media] { bottom: calc(clamp(1.5rem, 6svh, 4rem) + 6.5rem); }
+@media (max-width: 767px), (max-aspect-ratio: 1/1) {
+  .hero [data-kp-media] { bottom: 15rem; }
+}

@@ -174,7 +174,7 @@ export function curtainLift(root, opts = {}) {
       // The logo leaves with the curtain but slower, and stops on the hero.
       k.run(mark, [{ transform: mid }, { transform: "none" }], { at: 190, dur: 1100, ease: EASE.curtain }),
       k.run(k.media, [{ transform: "translateY(14%) scale(1.08)" }, { transform: "none" }], { at: 150, dur: 1300, ease: EASE.curtain }),
-      k.reveal(980),
+      k.reveal(620), // shortened from 980 to keep the whole opening under 2s
     ]);
   });
   return { ...k.api, remove: () => { k.api.destroy(); mark.remove(); } };

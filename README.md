@@ -17,8 +17,12 @@ Open [http://localhost:3000](http://localhost:3000).
 - `app/page.tsx` — homepage route, renders `BarberDemo` and the `LocalBusiness`/`BarberShop` JSON-LD.
 - `app/layout.tsx` — fonts (Oswald + Inter Tight) and site metadata.
 - `app/api/notify-client/route.ts` — contact-form endpoint; reads the recipient from `CLIENT_EMAIL` server-side.
-- `components/demos/system.tsx` — shared visual primitives (header, hero, price board, FAQ, footer, etc.).
-- `components/demos/BarberDemo.tsx` — Val's Elegant Barbershop content built on those primitives.
+- `components/demos/BarberDemo.tsx` — puts the page together.
+- `components/Header.tsx`, `components/Hero.tsx` — header, opening curtain and hero.
+- `components/walk/`, `components/demos/ShopMap.tsx` — the scroll walk through the shop.
+- `components/sections/` — prices, last step, questions, visit, footer.
+- `lib/shop.ts` — phone, address, hours, prices, barbers, questions.
+- `lib/photos.ts` — where real photos get plugged in (see `public/photos/README.md`).
 
 ## Environment
 

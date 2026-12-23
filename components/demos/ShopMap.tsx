@@ -1,14 +1,15 @@
-"use client";
-
-// "Who's where" — a cutaway of the shop floor drawn from just outside the
-// front door, so the picture matches what you see walking in: the station
-// wall runs down the left with the four chairs in front of it, the long
-// mirror and waiting chairs run down the right, the register sits by the door.
+// The shop map: a cutaway of the floor drawn from just outside the front
+// door, so the picture matches what you see walking in. The station wall runs
+// down the left with the chairs in front of it, the long mirror and waiting
+// chairs run down the right, the register sits by the door.
 //
 // The scene is modeled in feet and run through a simple pinhole projection.
 // x = 0 is the station wall (left), x = W the mirror wall (right),
-// y = 0 the storefront, y = D the back wall, z is up. Labels are HTML laid
-// over the SVG at projected points so they stay readable at phone width.
+// y = 0 the storefront, y = D the back wall, z is up.
+//
+// The room is drawn once (<ShopDefs/>) and every view of it (<ShopView/>) is a
+// viewBox onto that one drawing plus whatever is lit. Labels are HTML placed
+// by the caller from the points exported here.
 
 import * as React from "react";
 
@@ -17,8 +18,6 @@ const W = 20;
 const D = 40;
 const H = 9;
 
-const VB_W = 1000;
-const VB_H = 1000;
 const EYE = { x: 9, y: -30, z: 34 };
 const F = 1150;
 const CX = 470;
@@ -34,32 +33,41 @@ function P(x: number, y: number, z: number): Pt {
 const pts = (list: Pt[]) => list.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" ");
 
 // ── Chairs ─────────────────────────────────────────────────────────────────
-// n is the chair's position counting back from the door (1–4). Chairs not
-// listed are drawn but left unlabeled.
-export type ChairInfo = { n: number; name: string; note: string };
-
+// Positions count back from the door. Chairs without a barber are drawn too.
 const CHAIR_X = 4.6; // center of the chair base, feet off the station wall
 const CHAIR_YS = [10, 16.5, 23, 29.5];
 
-// ── Palette (illustration only — sits on the page's espresso background) ──
+// ── Palette (illustration only) ────────────────────────────────────────────
 const C = {
-  wall: "#1d1610",
-  wallBack: "#18120c",
-  wood: "#6b3b1c",
-  woodDark: "#4a2812",
-  woodTop: "#3a2416",
-  leather: "#141110",
-  leatherHi: "#2a2420",
-  chrome: "#8d8478",
-  mat: "#0f0d0b",
-  mirror: "#2a2620",
-  waiting: "#4a1f1a",
-  waitingHi: "#5e2a22",
-  brass: "#B0833F",
+  wall: "#4b3728",
+  wallBack: "#3b2b20",
+  wood: "#9a5a2c",
+  woodDark: "#73401d",
+  woodTop: "#c08048",
+  leather: "#2b2421",
+  leatherHi: "#57493f",
+  arm: "#1c1715",
+  armHi: "#6a5b4f",
+  chrome: "#d8d0c2",
+  chromeDark: "#9c9284",
+  mat: "#241c17",
+  waiting: "#8a2a2a",
+  waitingHi: "#ab3c36",
+  brass: "#cfa866",
+};
+
+// The same chair, under the lamp.
+const LIT: Record<string, string> = {
+  [C.leather]: "#53291c",
+  [C.leatherHi]: "#b9744a",
+  [C.arm]: "#24120d",
+  [C.armHi]: "#e8b477",
+  [C.chrome]: "#fff6e4",
+  [C.chromeDark]: "#d3bd96",
 };
 
 // A box face list, with only faces that point at the eye.
-type Face = { d: string; fill: string; stroke?: string };
+type Face = { d: string; fill: string; lit?: string; stroke?: string };
 type Item = { key: string; depth: number; faces: Face[]; chair?: number; extra?: React.ReactNode };
 
 function shade(hex: string, k: number) {
@@ -69,6 +77,9 @@ function shade(hex: string, k: number) {
   const b = Math.min(255, Math.round((n & 255) * k));
   return `rgb(${r},${g},${b})`;
 }
+
+// Fill for a face under the lamp, keeping the same side shading.
+const lit = (color: string, k = 1) => (LIT[color] ? shade(LIT[color], k) : undefined);
 
 function box(
   key: string,
@@ -85,12 +96,14 @@ function box(
     faces.push({
       d: pts([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)]),
       fill: shade(color, 0.62),
+      lit: lit(color, 0.7),
       stroke,
     });
   } else if (EYE.x < x0) {
     faces.push({
       d: pts([P(x0, y0, z0), P(x0, y1, z0), P(x0, y1, z1), P(x0, y0, z1)]),
       fill: shade(color, 0.62),
+      lit: lit(color, 0.7),
       stroke,
     });
   }
@@ -98,6 +111,7 @@ function box(
   faces.push({
     d: pts([P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1)]),
     fill: shade(color, 0.82),
+    lit: lit(color, 0.88),
     stroke,
   });
   // top
@@ -105,6 +119,7 @@ function box(
     faces.push({
       d: pts([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)]),
       fill: opts.top ?? color,
+      lit: lit(opts.top ?? color),
       stroke,
     });
   }
@@ -137,8 +152,8 @@ function cylinder(key: string, cx: number, cy: number, r: number, z0: number, z1
     depth: Math.hypot(cx - EYE.x, cy - EYE.y) - r,
     chair,
     faces: [
-      { d: pts(band), fill: shade(color, 0.7) },
-      { d: pts(top), fill: color },
+      { d: pts(band), fill: shade(color, 0.7), lit: lit(color, 0.75) },
+      { d: pts(top), fill: color, lit: lit(color) },
     ],
   };
 }
@@ -149,16 +164,16 @@ function cylinder(key: string, cx: number, cy: number, r: number, z0: number, z1
 function chair(n: number, cy: number): Item[] {
   const x = CHAIR_X;
   const items: Item[] = [];
-  items.push(cylinder(`c${n}-base`, x + 0.2, cy, 1.15, 0, 0.22, "#57514a", n));
-  items.push(cylinder(`c${n}-pole`, x + 0.2, cy, 0.32, 0.22, 1.4, shade(C.chrome, 0.8), n));
+  items.push(cylinder(`c${n}-base`, x + 0.2, cy, 1.15, 0, 0.22, C.chromeDark, n));
+  items.push(cylinder(`c${n}-pole`, x + 0.2, cy, 0.32, 0.22, 1.4, C.chrome, n));
   // footrest plate + arm
-  items.push(box(`c${n}-foot`, [x - 1.95, x - 1.2], [cy - 0.75, cy + 0.75], [0.55, 0.72], C.chrome, { chair: n, top: "#5a544c" }));
+  items.push(box(`c${n}-foot`, [x - 1.95, x - 1.2], [cy - 0.75, cy + 0.75], [0.55, 0.72], C.chrome, { chair: n, top: C.chromeDark }));
   items.push(box(`c${n}-leg`, [x - 1.25, x - 0.75], [cy - 0.7, cy + 0.7], [0.72, 1.55], C.leather, { chair: n, top: C.leatherHi }));
   // seat
   items.push(box(`c${n}-seat`, [x - 0.8, x + 1.05], [cy - 1.0, cy + 1.0], [1.4, 2.15], C.leather, { chair: n, top: C.leatherHi }));
   // arms
-  items.push(box(`c${n}-armL`, [x - 0.9, x + 1.0], [cy - 1.42, cy - 1.0], [1.5, 2.85], "#0c0a09", { chair: n, top: "#3a332d" }));
-  items.push(box(`c${n}-armR`, [x - 0.9, x + 1.0], [cy + 1.0, cy + 1.42], [1.5, 2.85], "#0c0a09", { chair: n, top: "#3a332d" }));
+  items.push(box(`c${n}-armL`, [x - 0.9, x + 1.0], [cy - 1.42, cy - 1.0], [1.5, 2.85], C.arm, { chair: n, top: C.armHi }));
+  items.push(box(`c${n}-armR`, [x - 0.9, x + 1.0], [cy + 1.0, cy + 1.42], [1.5, 2.85], C.arm, { chair: n, top: C.armHi }));
   // back + headrest
   items.push(box(`c${n}-back`, [x + 1.05, x + 1.55], [cy - 1.1, cy + 1.1], [1.6, 4.4], C.leather, { chair: n, top: C.leatherHi }));
   items.push(box(`c${n}-head`, [x + 1.1, x + 1.5], [cy - 0.55, cy + 0.55], [4.4, 5.0], C.leather, { chair: n, top: C.leatherHi }));
@@ -184,7 +199,7 @@ function buildScene() {
 
   // Register counter by the door + the till on it.
   items.push(box("register", [0, 2.4], [1.2, 6.2], [0, 3.6], C.wood, { top: C.woodTop }));
-  items.push(box("till", [0.6, 1.8], [3.0, 4.4], [3.6, 4.4], "#22201c", { top: "#3a3630" }));
+  items.push(box("till", [0.6, 1.8], [3.0, 4.4], [3.6, 4.4], "#4a443c", { top: "#8a8174" }));
 
   // Waiting area: four chairs along the mirror wall, three under the window.
   [4.0, 6.4, 8.8, 11.2].forEach((y, i) => {
@@ -195,7 +210,7 @@ function buildScene() {
     items.push(box(`fseat${i}`, [x - 0.9, x + 0.9], [0.8, 2.6], [1.2, 1.7], C.waiting, { top: C.waitingHi }));
     items.push(box(`fback${i}`, [x - 0.9, x + 0.9], [0.4, 0.8], [1.2, 3.2], C.waiting, { top: C.waitingHi }));
   });
-  items.push(box("table", [12.6, 15.6], [5.6, 7.6], [1.2, 1.55], C.wood, { top: "#7a4624" }));
+  items.push(box("table", [12.6, 15.6], [5.6, 7.6], [1.2, 1.55], C.wood, { top: "#b57a48" }));
   items.push(box("table-base", [13.4, 14.8], [6.2, 7.0], [0, 1.2], C.woodDark));
   // Coat rack partway down the mirror wall.
   items.push(cylinder("rack-foot", W - 2.2, 17, 0.7, 0, 0.12, C.woodDark));
@@ -210,11 +225,79 @@ function buildScene() {
 
 const SCENE = buildScene();
 
-// ── Component ──────────────────────────────────────────────────────────────
-export function ShopMap({ chairs }: { chairs: ChairInfo[] }) {
-  const [active, setActive] = React.useState<number | null>(null);
-  const { items, towers } = SCENE;
+// ── Views ──────────────────────────────────────────────────────────────────
+export type Rect = { x: number; y: number; w: number; h: number };
+export type Point = { x: number; y: number };
 
+/** The smallest map rectangle around a block of the room (in feet). */
+function around(xs: [number, number], ys: [number, number], zs: [number, number]): Rect {
+  const all = xs.flatMap((x) => ys.flatMap((y) => zs.map((z) => P(x, y, z))));
+  const u = all.map((p) => p[0]);
+  const v = all.map((p) => p[1]);
+  const x = Math.min(...u);
+  const y = Math.min(...v);
+  return { x, y, w: Math.max(...u) - x, h: Math.max(...v) - y };
+}
+
+const point = (x: number, y: number, z: number): Point => {
+  const [px, py] = P(x, y, z);
+  return { x: px, y: py };
+};
+
+/** Where the camera looks. `chair` is the position counting back from the door. */
+export const VIEWS = {
+  door: around([0.5, 10], [-2.5, 6], [0, 4.5]),
+  register: around([-0.2, 4.4], [0.8, 7], [0, 5]),
+  chair: (chair: number): Rect => {
+    const y = CHAIR_YS[chair - 1];
+    return around([0.4, 8.6], [y - 2.4, y + 2.4], [0, 5.6]);
+  },
+  shop: around([0, W], [-1, D], [0, H]),
+};
+
+/** Points that HTML labels hang on. */
+export const SPOTS = {
+  door: point(5.8, 0, 0),
+  register: point(1.2, 3.7, 5.4),
+  waiting: point(14.1, 10.2, 0),
+  chair: (chair: number): Point => point(CHAIR_X + 3.6, CHAIR_YS[chair - 1], 3.6),
+};
+
+/** Grow a rectangle to a width / height ratio, with a margin around it. */
+export function fit(r: Rect, aspect: number, pad = 1.06): Rect {
+  let w = r.w * pad;
+  let h = r.h * pad;
+  if (w / h < aspect) w = h * aspect;
+  else h = w / aspect;
+  return { x: r.x + r.w / 2 - w / 2, y: r.y + r.h / 2 - h / 2, w, h };
+}
+
+export const viewBox = (r: Rect) => `${r.x.toFixed(2)} ${r.y.toFixed(2)} ${r.w.toFixed(2)} ${r.h.toFixed(2)}`;
+
+// ── Drawing ────────────────────────────────────────────────────────────────
+const BASE = "shopmap-room";
+
+function Faces({ item, under }: { item: Item; under?: boolean }) {
+  return (
+    <>
+      {item.faces.map((f, j) => (
+        <polygon
+          key={j}
+          points={f.d}
+          fill={(under && f.lit) || f.fill}
+          // A lit chair gets a warm rim so its parts read apart.
+          stroke={under ? "#ffdca0" : (f.stroke ?? "rgba(0,0,0,.4)")}
+          strokeWidth={under ? 0.35 : 0.5}
+          strokeLinejoin="round"
+        />
+      ))}
+    </>
+  );
+}
+
+/** The room itself. Render once per page, before any <ShopView/>. */
+export function ShopDefs() {
+  const { items, towers } = SCENE;
   const floor = pts([P(0, 0, 0), P(W, 0, 0), P(W, D, 0), P(0, D, 0)]);
   const leftWall = pts([P(0, 0, 0), P(0, D, 0), P(0, D, H), P(0, 0, H)]);
   const rightWall = pts([P(W, 0, 0), P(W, D, 0), P(W, D, H), P(W, 0, H)]);
@@ -224,279 +307,211 @@ export function ShopMap({ chairs }: { chairs: ChairInfo[] }) {
   for (let x = 0.75; x < W; x += 0.75) {
     const [a, b] = P(x, 0, 0);
     const [c, d] = P(x, D, 0);
-    planks.push(<line key={x} x1={a} y1={b} x2={c} y2={d} stroke="#000" strokeOpacity={0.22} strokeWidth={1} />);
+    planks.push(<line key={x} x1={a.toFixed(1)} y1={b.toFixed(1)} x2={c.toFixed(1)} y2={d.toFixed(1)} stroke="#2a1508" strokeOpacity={0.35} strokeWidth={0.8} />);
   }
   // staggered plank seams
   for (let y = 2; y < D; y += 4) {
     for (let x = 0; x < W; x += 0.75) {
-      const off = ((x / 0.75) % 3) * 1.33;
-      const yy = y + off;
+      const yy = y + ((x / 0.75) % 3) * 1.33;
       if (yy > D) continue;
       const [a, b] = P(x, yy, 0);
       const [c, d] = P(x + 0.75, yy, 0);
-      planks.push(<line key={`s${x}-${y}`} x1={a} y1={b} x2={c} y2={d} stroke="#000" strokeOpacity={0.16} strokeWidth={0.8} />);
+      planks.push(<line key={`s${x}-${y}`} x1={a.toFixed(1)} y1={b.toFixed(1)} x2={c.toFixed(1)} y2={d.toFixed(1)} stroke="#2a1508" strokeOpacity={0.28} strokeWidth={0.7} />);
     }
   }
 
-  const dim = (n?: number) => (active !== null && n !== undefined && n !== active ? 0.32 : 1);
-
-  // Label anchor points (above each headrest) and floor callouts.
-  const anchors = CHAIR_YS.map((y) => P(CHAIR_X + 4.4, y, 3.2));
-  const pct = ([x, y]: Pt) => ({ left: `${(x / VB_W) * 100}%`, top: `${(y / VB_H) * 100}%` });
-  const doorLabel = P(4.6, 1.6, 0);
+  const [a, b] = P(0, 0, 0);
+  const [c] = P(W, 0, 0);
+  const [ga] = P(3.0, 0, 0);
+  const [gb] = P(6.2, 0, 0);
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[1.5fr_1fr] lg:gap-10">
-      <div
-        className="relative w-full overflow-hidden"
-        style={{
-          aspectRatio: `${VB_W} / ${VB_H}`,
-          background: "radial-gradient(90% 70% at 45% 40%, #21180f, #120d09 75%)",
-          border: "1px solid var(--d-line)",
-          borderRadius: "var(--d-radius)",
-        }}
-      >
-        <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className="absolute inset-0 h-full w-full" role="img" aria-labelledby="shopmap-title shopmap-desc">
-          <title id="shopmap-title">Where each barber sits</title>
-          <desc id="shopmap-desc">
-            Cutaway of the shop seen from the front door. Four barber chairs run front to back along the
-            mirrors on the left wall: chair one is Al, chair three is Vlad, chair four
-            is Rafael. The waiting area and a long mirror are on the right, the register is just inside the door.
-          </desc>
-          <defs>
-            <linearGradient id="sm-floor" x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0" stopColor="#6e3d1d" />
-              <stop offset="1" stopColor="#3b2111" />
-            </linearGradient>
-            <linearGradient id="sm-mirror" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#3a342c" />
-              <stop offset=".5" stopColor="#1e1b17" />
-              <stop offset="1" stopColor="#2e2922" />
-            </linearGradient>
-            <radialGradient id="sm-glow">
-              <stop offset="0" stopColor="#f3c27a" stopOpacity=".55" />
-              <stop offset="1" stopColor="#f3c27a" stopOpacity="0" />
-            </radialGradient>
-            <radialGradient id="sm-glow-hot">
-              <stop offset="0" stopColor="#f6c983" stopOpacity=".9" />
-              <stop offset="1" stopColor="#f6c983" stopOpacity="0" />
-            </radialGradient>
-            <linearGradient id="sm-street" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#B0833F" stopOpacity=".25" />
-              <stop offset="1" stopColor="#B0833F" stopOpacity="0" />
-            </linearGradient>
-          </defs>
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="sm-floor" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#b8743f" />
+          <stop offset="1" stopColor="#7a4a2a" />
+        </linearGradient>
+        <linearGradient id="sm-mirror" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#a9b0aa" />
+          <stop offset=".45" stopColor="#5d6561" />
+          <stop offset=".6" stopColor="#8b938e" />
+          <stop offset="1" stopColor="#566059" />
+        </linearGradient>
+        <radialGradient id="sm-pool">
+          <stop offset="0" stopColor="#ffd794" stopOpacity=".95" />
+          <stop offset=".55" stopColor="#ffc270" stopOpacity=".45" />
+          <stop offset="1" stopColor="#ffc270" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="sm-beam" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffe2ad" stopOpacity="0" />
+          <stop offset="1" stopColor="#ffe2ad" stopOpacity=".3" />
+        </linearGradient>
+        <linearGradient id="sm-street" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#cfa866" stopOpacity=".4" />
+          <stop offset="1" stopColor="#cfa866" stopOpacity="0" />
+        </linearGradient>
 
+        <g id={BASE}>
           {/* shell */}
           <polygon points={backWall} fill={C.wallBack} />
           <polygon points={leftWall} fill={C.wall} />
-          <polygon points={rightWall} fill={shade(C.wall, 1.15)} />
+          <polygon points={rightWall} fill={shade(C.wall, 1.12)} />
           <polygon points={floor} fill="url(#sm-floor)" />
           {planks}
 
           {/* long mirror down the right wall, with the style posters above it */}
-          <polygon points={pts([P(W, 3, 3.2), P(W, 38, 3.2), P(W, 38, 7.0), P(W, 3, 7.0)])} fill="url(#sm-mirror)" stroke="#8a6a3a" strokeOpacity={0.5} />
+          <polygon points={pts([P(W, 3, 3.2), P(W, 38, 3.2), P(W, 38, 7.0), P(W, 3, 7.0)])} fill="url(#sm-mirror)" stroke={C.brass} strokeWidth={1.2} />
           {Array.from({ length: 16 }, (_, i) => {
             const y0 = 4 + i * 2.1;
             return (
               <polygon
                 key={`poster${i}`}
                 points={pts([P(W, y0, 7.3), P(W, y0 + 1.5, 7.3), P(W, y0 + 1.5, 8.6), P(W, y0, 8.6)])}
-                fill="#cfc2a8"
-                fillOpacity={0.55}
+                fill="#e6dac1"
+                fillOpacity={0.75}
               />
             );
           })}
 
           {/* station mirrors on the left wall, one behind each chair */}
-          {CHAIR_YS.map((y, i) => (
-            <g key={`smir${i}`} style={{ opacity: dim(i + 1), transition: "opacity .3s" }}>
-              <polygon
-                points={pts([P(0, y - 2.6, 3.4), P(0, y + 2.6, 3.4), P(0, y + 2.6, 7.4), P(0, y - 2.6, 7.4)])}
-                fill="url(#sm-mirror)"
-                stroke="#8a6a3a"
-                strokeOpacity={0.6}
-              />
-            </g>
+          {CHAIR_YS.map((y) => (
+            <polygon
+              key={y}
+              points={pts([P(0, y - 2.6, 3.4), P(0, y + 2.6, 3.4), P(0, y + 2.6, 7.4), P(0, y - 2.6, 7.4)])}
+              fill="url(#sm-mirror)"
+              stroke={C.brass}
+              strokeWidth={1.2}
+            />
           ))}
           {/* sconces over the towers */}
-          {towers.map((y, i) => {
+          {towers.map((y) => {
             const [sx, sy] = P(0.15, y, 8.4);
-            return <circle key={`sc${i}`} cx={sx} cy={sy} r={4} fill="#f6c983" />;
+            return <circle key={y} cx={sx} cy={sy} r={4} fill="#ffdc9e" />;
           })}
 
           {/* storefront line, door gap and the street */}
-          {(() => {
-            const [a, b] = P(0, 0, 0);
-            const [c, d] = P(W, 0, 0);
-            const [ga] = P(3.0, 0, 0);
-            const [gb] = P(6.2, 0, 0);
-            return (
-              <g>
-                <polygon points={`${a},${b} ${c},${d} ${c},${VB_H} ${a},${VB_H}`} fill="url(#sm-street)" />
-                <line x1={a} y1={b} x2={ga} y2={b} stroke="#cfc2a8" strokeOpacity={0.7} strokeWidth={3} />
-                <line x1={gb} y1={b} x2={c} y2={d} stroke="#cfc2a8" strokeOpacity={0.7} strokeWidth={3} />
-                {/* door swing */}
-                <path
-                  d={`M ${gb} ${b} A ${gb - ga} ${(gb - ga) * 0.35} 0 0 1 ${ga} ${b - (gb - ga) * 0.35}`}
-                  fill="none"
-                  stroke="#B0833F"
-                  strokeDasharray="5 5"
-                  strokeWidth={1.5}
-                />
-                <line x1={ga} y1={b} x2={ga} y2={b - (gb - ga) * 0.35} stroke="#B0833F" strokeWidth={2.5} />
-              </g>
-            );
-          })()}
+          <polygon points={`${a},${b} ${c},${b} ${c},${b + 60} ${a},${b + 60}`} fill="url(#sm-street)" />
+          <line x1={a} y1={b} x2={ga} y2={b} stroke="#e6dac1" strokeWidth={3.5} />
+          <line x1={gb} y1={b} x2={c} y2={b} stroke="#e6dac1" strokeWidth={3.5} />
+          <path
+            d={`M ${gb} ${b} A ${gb - ga} ${(gb - ga) * 0.35} 0 0 1 ${ga} ${b - (gb - ga) * 0.35}`}
+            fill="none"
+            stroke={C.brass}
+            strokeDasharray="5 5"
+            strokeWidth={1.5}
+          />
+          <line x1={ga} y1={b} x2={ga} y2={b - (gb - ga) * 0.35} stroke={C.brass} strokeWidth={3} />
 
-          {/* floor glow + mats under each chair */}
-          {CHAIR_YS.map((y, i) => {
-            const n = i + 1;
-            const hot = active === n;
-            const [gx, gy] = P(CHAIR_X, y, 0);
-            const [rx] = P(CHAIR_X + 3.2, y, 0);
-            const ry = (P(CHAIR_X, y - 3, 0)[1] - P(CHAIR_X, y + 3, 0)[1]) / 2;
-            return (
-              <g key={`mat${n}`} style={{ opacity: dim(n), transition: "opacity .3s" }}>
-                <ellipse cx={gx} cy={gy} rx={rx - gx} ry={ry} fill={hot ? "url(#sm-glow-hot)" : "url(#sm-glow)"} />
-                <polygon
-                  points={pts(disc(2.0, y, 3.1, 0.01, -Math.PI / 2, Math.PI / 2))}
-                  fill={C.mat}
-                  stroke={hot ? C.brass : "#2a2420"}
-                  strokeWidth={hot ? 2.5 : 1}
-                  style={{ transition: "stroke .3s" }}
-                />
-              </g>
-            );
-          })}
+          {/* mats under each chair */}
+          {CHAIR_YS.map((y) => (
+            <polygon key={y} points={pts(disc(2.0, y, 3.1, 0.01, -Math.PI / 2, Math.PI / 2))} fill={C.mat} stroke="#5a4636" strokeWidth={1} />
+          ))}
 
           {/* everything that stands up, back to front */}
           {items.map((it) => (
-            <g key={it.key} style={{ opacity: dim(it.chair), transition: "opacity .3s" }}>
-              {it.faces.map((f, j) => (
-                <polygon key={j} points={f.d} fill={f.fill} stroke={f.stroke ?? "rgba(0,0,0,.35)"} strokeWidth={0.6} strokeLinejoin="round" />
-              ))}
+            <g key={it.key}>
+              <Faces item={it} />
             </g>
           ))}
+        </g>
+      </defs>
+    </svg>
+  );
+}
 
-          {/* leader lines from each label down to its headrest */}
-          {chairs.map(({ n }) => {
-            const [hx, hy] = P(CHAIR_X + 1.55, CHAIR_YS[n - 1], 4.7);
-            const [lx, ly] = anchors[n - 1];
-            return (
-              <line
-                key={`lead${n}`}
-                x1={lx}
-                y1={ly}
-                x2={hx}
-                y2={hy}
-                stroke={C.brass}
-                strokeWidth={1.5}
-                strokeOpacity={active === null || active === n ? 0.9 : 0.25}
-              />
-            );
-          })}
-        </svg>
+export type Lit = "door" | "register" | number;
 
-        {/* chair badges */}
-        {chairs.map((c) => {
-          const on = active === c.n;
-          const off = active !== null && !on;
-          return (
-            <button
-              key={c.n}
-              type="button"
-              onMouseEnter={() => setActive(c.n)}
-              onMouseLeave={() => setActive(null)}
-              onFocus={() => setActive(c.n)}
-              onBlur={() => setActive(null)}
-              onClick={() => setActive(on ? null : c.n)}
-              aria-label={`Chair ${c.n}: ${c.name}`}
-              className="absolute flex -translate-y-1/2 items-center gap-1.5 whitespace-nowrap p-1 text-[10px] font-semibold uppercase tracking-[0.08em] transition-all duration-300 sm:gap-2 sm:px-2.5 sm:py-1.5 sm:text-[12px]"
-              style={{
-                ...pct(anchors[c.n - 1]),
-                background: on ? "var(--d-accent)" : "rgba(22,17,12,.92)",
-                color: on ? "var(--d-onaccent)" : "var(--d-fg)",
-                border: "1px solid var(--d-accent)",
-                opacity: off ? 0.6 : 1,
-                fontFamily: "var(--d-display)",
-                zIndex: 10 - c.n,
-              }}
-            >
-              <span
-                className="flex h-4 w-4 items-center justify-center rounded-full text-[9px] sm:h-5 sm:w-5 sm:text-[11px]"
-                style={{
-                  background: on ? "var(--d-onaccent)" : "var(--d-accent)",
-                  color: on ? "var(--d-accent)" : "var(--d-onaccent)",
-                }}
-              >
-                {c.n}
-              </span>
-              <span>{c.name}</span>
-            </button>
-          );
-        })}
+/** The light on one stop: a veil over the rest of the room, then the lamp. */
+function Lamp({ at, uid }: { at: Lit; uid: string }) {
+  const chair = typeof at === "number" ? at : null;
+  const y = chair ? CHAIR_YS[chair - 1] : at === "door" ? 0.5 : 3.7;
+  const x = chair ? CHAIR_X : at === "door" ? 4.6 : 1.4;
+  const [cx, cy] = P(x, y, chair ? 2 : 1.5);
+  const reach = chair ? 150 : 190;
+  const [gx, gy] = P(x, y, 0);
+  const [ex] = P(x + (chair ? 3.4 : 3), y, 0);
+  const veil = `${uid}-veil-${at}`;
+  // The register's light sits on the counter, the others on the floor.
+  const top = at === "register" ? P(x, y, 3.6)[1] : gy;
 
-        {/* floor callouts */}
-        <span
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] sm:text-[11px]"
-          style={{ ...pct(doorLabel), background: "var(--d-accent)", color: "var(--d-onaccent)" }}
-        >
-          ↑ You walk in here
-        </span>
-        <span
-          className="pointer-events-none absolute hidden -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 text-[11px] uppercase tracking-[0.14em] sm:block"
-          style={{ ...pct(P(1.2, 4, 4.6)), color: "var(--d-fg)", background: "rgba(22,17,12,.8)" }}
-        >
-          Register
-        </span>
-        <span
-          className="pointer-events-none absolute hidden -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 text-[11px] uppercase tracking-[0.14em] sm:block"
-          style={{ ...pct(P(14.1, 10.2, 0)), color: "var(--d-fg)", background: "rgba(22,17,12,.8)" }}
-        >
-          Waiting area
-        </span>
-        <span
-          className="pointer-events-none absolute bottom-2 right-3 text-[10px] uppercase tracking-[0.16em] sm:text-[11px]"
-          style={{ color: "var(--d-body)" }}
-        >
-          Main Street ↓
-        </span>
-      </div>
+  return (
+    <>
+      <radialGradient id={veil} gradientUnits="userSpaceOnUse" cx={cx} cy={cy} r={reach}>
+        <stop offset=".3" stopColor="#120b06" stopOpacity="0" />
+        <stop offset="1" stopColor="#120b06" stopOpacity=".66" />
+      </radialGradient>
+      <rect x={-1500} y={-1500} width={4000} height={4000} fill={`url(#${veil})`} />
+      <ellipse cx={gx} cy={top} rx={ex - gx} ry={(ex - gx) * 0.6} fill="url(#sm-pool)" style={{ mixBlendMode: "screen" }} />
+      {chair ? (
+        <>
+          {/* the chair again, lit, over its own pool of light */}
+          {SCENE.items
+            .filter((it) => it.chair === chair)
+            .map((it) => (
+              <g key={it.key}>
+                <Faces item={it} under />
+              </g>
+            ))}
+          <polygon
+            points={pts([P(x - 0.6, y, 9.5), P(x + 1.6, y, 9.5), P(x + 3, y + 1.4, 0), P(x - 2.4, y + 1.4, 0)])}
+            fill="url(#sm-beam)"
+            style={{ mixBlendMode: "screen" }}
+          />
+        </>
+      ) : null}
+    </>
+  );
+}
 
-      {/* legend */}
-      <ol className="grid grid-cols-1 gap-px sm:grid-cols-3 lg:grid-cols-1" style={{ background: "var(--d-line)" }}>
-        {chairs.map((c) => {
-          const on = active === c.n;
-          return (
-            <li
-              key={c.n}
-              onMouseEnter={() => setActive(c.n)}
-              onMouseLeave={() => setActive(null)}
-              className="flex gap-4 p-5 transition-colors duration-300"
-              style={{ background: on ? "var(--d-surface)" : "var(--d-bg)" }}
-            >
-              <span
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold"
-                style={{ background: "var(--d-accent)", color: "var(--d-onaccent)", fontFamily: "var(--d-display)" }}
-              >
-                {c.n}
-              </span>
-              <div>
-                <div
-                  className="text-[20px] font-medium uppercase leading-none tracking-[0.02em]"
-                  style={{ color: "var(--d-fg)", fontFamily: "var(--d-display)" }}
-                >
-                  {c.name}
-                </div>
-                <p className="mt-2 text-[14px] leading-[1.5]" style={{ color: "var(--d-body)" }}>
-                  {c.note}
-                </p>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+type ShopViewProps = {
+  /** what the viewBox starts on */
+  view: Rect;
+  /** every light this view can switch between */
+  lamps?: Lit[];
+  on?: Lit | null;
+  /** chairs that get a leader line to their name tag */
+  tags?: number[];
+  className?: string;
+  svgRef?: React.Ref<SVGSVGElement>;
+  /** give the drawing a title and description for screen readers */
+  describe?: boolean;
+};
+
+export function ShopView({ view, lamps = [], on = null, tags = [], className, svgRef, describe }: ShopViewProps) {
+  const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  return (
+    <svg
+      ref={svgRef}
+      className={className}
+      viewBox={viewBox(view)}
+      preserveAspectRatio="xMidYMid meet"
+      {...(describe
+        ? { role: "img", "aria-labelledby": `${uid}-title`, "aria-describedby": `${uid}-desc` }
+        : { "aria-hidden": true })}
+      focusable="false"
+    >
+      {describe ? (
+        <>
+          <title id={`${uid}-title`}>Where each barber stands</title>
+          <desc id={`${uid}-desc`}>
+            Cutaway of the shop seen from the front door. The barber chairs run front to back along the mirrors on the
+            left wall: Al&apos;s is the first inside the door, then an open chair, then Vlad&apos;s, and Rafael&apos;s is
+            at the back. The waiting area and a long mirror are on the right, and the register is just inside the door.
+          </desc>
+        </>
+      ) : null}
+      <use href={`#${BASE}`} />
+      {lamps.map((at) => (
+        <g key={at} className="walk-lamp" data-on={at === on || undefined}>
+          <Lamp at={at} uid={uid} />
+        </g>
+      ))}
+      {tags.map((chair) => {
+        const to = SPOTS.chair(chair);
+        const [hx, hy] = P(CHAIR_X + 1.55, CHAIR_YS[chair - 1], 4.7);
+        return <line key={chair} x1={hx} y1={hy} x2={to.x} y2={to.y} stroke={C.brass} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />;
+      })}
+    </svg>
   );
 }
