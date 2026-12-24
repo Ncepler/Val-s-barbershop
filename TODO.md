@@ -7,4 +7,3 @@
       is already covered by a cut-out of `public/the-chair.webp`.
 - [ ] Decide on the search description in `app/layout.tsx`: it says "Val and
       Vlad cut hair" and does not mention Al or Rafael.
-- [ ] Optional: redraw the chairs on the shop map, which look blocky up close.

@@ -19,7 +19,8 @@ Open [http://localhost:3000](http://localhost:3000).
 - `app/api/notify-client/route.ts` — contact-form endpoint; reads the recipient from `CLIENT_EMAIL` server-side.
 - `components/demos/BarberDemo.tsx` — puts the page together.
 - `components/Header.tsx`, `components/Hero.tsx` — header, opening curtain and hero.
-- `components/walk/`, `components/demos/ShopMap.tsx` — the scroll walk through the shop.
+- `components/walk/` — the scroll walk through the shop; `scene/` is the 3D model (three.js).
+- `scripts/render-walk.mjs` — re-renders the still pictures in `public/walk/` after the model changes.
 - `components/sections/` — prices, last step, questions, visit, footer.
 - `lib/shop.ts` — phone, address, hours, prices, barbers, questions.
 - `lib/photos.ts` — where real photos get plugged in (see `public/photos/README.md`).

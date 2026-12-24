@@ -3,52 +3,60 @@
 .walk a { text-decoration: underline; text-decoration-color: var(--brass); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
 .walk-name { margin: 0; font-size: clamp(4.5rem, 23vw, 9rem); line-height: 0.94; }
 .walk-line { margin: 1rem 0 0; color: var(--soft); max-width: 24ch; }
-.walk-address { margin: 1.25rem 0 0; }
+.walk-address { margin: 1.25rem 0 0; line-height: 1.2; }
 .walk-photo { position: relative; aspect-ratio: 4 / 5; width: min(100%, 24rem, 30svh); margin-bottom: 1.25rem; overflow: hidden; }
 .walk-photo img { object-fit: cover; }
 
-/* Lamps and name tags */
-.walk-lamp { opacity: 0; transition: opacity 0.45s ease; }
-.walk-lamp[data-on] { opacity: 1; }
+/* Name tags */
 .walk-tag {
   position: absolute;
   transform: translate(-50%, -50%);
   pointer-events: none;
+  z-index: 1;
   white-space: nowrap;
   font-family: var(--font-oswald), "Arial Narrow", sans-serif;
   text-transform: uppercase;
   line-height: 1;
 }
-.walk-tag-name { padding: 0.35rem 0.6rem; background: var(--espresso); border: 1px solid var(--brass-light); color: var(--bone); font-size: 1rem; font-weight: 600; letter-spacing: 0.06em; }
-.walk-tag-name[data-on] { background: var(--bone); border-color: var(--bone); color: var(--espresso); }
-.walk-tag-place { padding: 0.25rem 0.45rem; background: rgb(30 20 13 / 0.92); color: var(--bone-soft); font-size: 0.8rem; font-weight: 500; letter-spacing: 0.1em; }
-.walk-tag-place[data-on] { color: var(--bone); }
+.walk-tag-name { padding: 0.4rem 0.65rem; background: var(--bone); color: var(--espresso); font-size: 1rem; font-weight: 600; letter-spacing: 0.06em; }
+.walk-tag-place { padding: 0.25rem 0.45rem; background: rgb(30 20 13 / 0.92); border: 1px solid rgb(207 168 102 / 0.55); color: var(--bone); font-size: 0.8rem; font-weight: 500; letter-spacing: 0.1em; }
+@media (max-width: 767px) {
+  .walk-tag-name { padding: 0.25rem 0.4rem; font-size: 0.8rem; }
+  .walk-tag-place { font-size: 0.65rem; }
+}
 
 /* ── Still steps: phones, reduced motion, no JavaScript ───────────────── */
-.walk-still { display: grid; gap: clamp(3.5rem, 9vw, 7rem); padding: clamp(3.5rem, 8vw, 6rem) var(--gutter); max-width: 80rem; margin: 0 auto; }
+.walk-still { display: grid; gap: clamp(3.5rem, 9vw, 7rem); padding: clamp(3.5rem, 8vw, 6rem) var(--gutter); max-width: 90rem; margin: 0 auto; }
 .walk-step { display: grid; gap: 1.5rem; align-items: center; }
-.walk-crop { position: relative; aspect-ratio: 4 / 3; overflow: hidden; margin: 0 calc(-1 * var(--gutter)); background: #140d08; }
-.walk-crop svg { display: block; width: 100%; height: 100%; }
-.walk-crop-shop { aspect-ratio: 9 / 10; }
+.walk-shot { position: relative; margin: 0 calc(-1 * var(--gutter)); background: #120b07; }
+.walk-shot img { display: block; width: 100%; height: auto; }
 
 @media (min-width: 768px) {
-  .walk-step { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--gutter); }
-  .walk-crop { margin: 0; }
-  .walk-name { font-size: clamp(5rem, 11vw, 11rem); }
+  .walk-step { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); gap: var(--gutter); }
+  .walk-shot { margin: 0; }
+  .walk-name { font-size: clamp(5rem, 10vw, 10rem); }
 }
+.walk-step-shop .walk-name { white-space: nowrap; font-size: clamp(3.25rem, 7.5vw, 8rem); }
 
-/* ── Pinned walk ──────────────────────────────────────────────────────── */
+/* ── Pinned walk: the model fills the screen, words sit over its shade ── */
 .walk-pin { position: relative; }
-.walk-sticky {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  padding-top: var(--header-h);
-  display: grid;
-  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
-  overflow: hidden;
+.walk-sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; background: #120b07; }
+.walk-stage { position: absolute; inset: var(--header-h) 0 0; overflow: hidden; }
+.walk-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s ease; }
+.walk-stage canvas[data-ready] { opacity: 1; }
+.walk-panel {
+  position: absolute;
+  inset: var(--header-h) auto 0 0;
+  width: min(52%, 46rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2rem;
+  padding: 2rem 2rem clamp(2rem, 8svh, 5rem) var(--gutter);
+  /* a solid shade behind the words, so they read over any part of the room */
+  background: linear-gradient(90deg, rgb(18 11 7 / 0.94) 0%, rgb(18 11 7 / 0.86) 55%, rgb(18 11 7 / 0) 100%);
+  pointer-events: none;
 }
-.walk-panel { display: flex; flex-direction: column; justify-content: center; gap: 2.5rem; min-height: 0; padding: 1.5rem clamp(1rem, 2vw, 2rem) 1.5rem var(--gutter); }
 .walk-stops { display: grid; }
 .walk-stop {
   grid-area: 1 / 1;
@@ -56,7 +64,6 @@
   opacity: 0;
   transform: translateY(1.5rem);
   clip-path: inset(0 0 100% 0);
-  pointer-events: none;
   /* The old one leaves before the new one arrives, so they never overlap. */
   transition: opacity 0.18s ease, transform 0.18s ease, clip-path 0s linear 0.18s;
 }
@@ -64,25 +71,24 @@
   opacity: 1;
   transform: none;
   clip-path: inset(-10% -5% -10% -5%);
-  pointer-events: auto;
   transition: opacity 0.35s ease 0.18s, transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.18s, clip-path 0s linear 0.18s;
 }
+.walk-stop[data-on] a { pointer-events: auto; }
 .walk-stop:not([data-on]) a { visibility: hidden; }
-.walk-pin .walk-name { font-size: clamp(5rem, 11.5vw, min(13rem, 30svh)); }
-.walk-pin .walk-name-place { font-size: clamp(3.25rem, 7.5vw, min(8rem, 19svh)); }
-.walk-progress { height: 3px; width: min(100%, 18rem); background: var(--rule); }
+.walk-pin .walk-name { font-size: clamp(5rem, 11vw, min(12rem, 28svh)); }
+.walk-pin .walk-name-place { font-size: clamp(3.25rem, 6.5vw, min(7rem, 17svh)); }
+.walk-progress { height: 3px; width: min(100%, 18rem); background: rgb(241 233 217 / 0.22); }
 .walk-progress div { height: 100%; background: var(--brass-light); transform: scaleX(0); transform-origin: 0 50%; }
-.walk-stage { position: relative; overflow: hidden; min-width: 0; min-height: 0; background: #140d08; }
-.walk-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-/* Upright tablets: map on top, words underneath. */
+/* Upright tablets: the words sit along the bottom. */
 @media (min-width: 768px) and (max-aspect-ratio: 1/1) {
-  .walk-sticky { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 62fr) minmax(0, 38fr); }
-  .walk-stage { grid-row: 1; }
-  .walk-panel { grid-row: 2; gap: 1.5rem; padding-right: var(--gutter); }
-  .walk-stop { align-self: start; }
+  .walk-panel {
+    inset: auto 0 0 0;
+    width: auto;
+    height: 46%;
+    gap: 1.5rem;
+    background: linear-gradient(0deg, rgb(18 11 7 / 0.94) 0%, rgb(18 11 7 / 0.86) 60%, rgb(18 11 7 / 0) 100%);
+  }
   .walk-pin .walk-name { font-size: clamp(5rem, 17vw, 13svh); }
   .walk-pin .walk-name-place { font-size: clamp(3.25rem, 11vw, 9svh); }
 }
-
-.walk-step-shop .walk-name { white-space: nowrap; font-size: clamp(3.25rem, 7.5vw, 8rem); }
