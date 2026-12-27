@@ -18,11 +18,11 @@ import "./walk.css";
 const PINNABLE = "(min-width: 768px) and (min-height: 500px) and (prefers-reduced-motion: no-preference)";
 
 type Barber = (typeof BARBERS)[number];
-const photoOf = (b: Barber) => PHOTOS[b.name.toLowerCase() as "al" | "vlad" | "rafael"];
+const photoOf = (b: Barber) => PHOTOS[b.name.toLowerCase() as "val" | "vlad" | "rafael"];
 
 const DESCRIPTION =
   "3D model of the shop seen from above. Barber chairs run front to back along the mirrors on the left wall: " +
-  "Al's is the first inside the door, then an open chair, then Vlad's, and Rafael's is at the back. " +
+  "Val's is the first inside the door, then an open chair, then Vlad's, and Rafael's is at the back. " +
   "The waiting area and a long mirror are on the right, and the register is just inside the door.";
 
 const PLACES = [

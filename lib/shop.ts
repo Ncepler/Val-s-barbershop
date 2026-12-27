@@ -35,9 +35,9 @@ export const PRICES = [
 // `chair` is the position counting back from the front door (1 to 4). It is
 // used to place each barber on the map and is never shown to visitors.
 export const BARBERS = [
-  { chair: 1, name: "Al", note: "First chair inside the door. Runs the shop, cuts every day." },
+  { chair: 1, name: "Val", note: "First chair inside the door. Runs the shop, cuts every day." },
   { chair: 3, name: "Vlad", note: "Runs the shop, cuts every day." },
-  { chair: 4, name: "Rafael", note: "Last chair at the back. Al and Vlad's dad, still behind the chair." },
+  { chair: 4, name: "Rafael", note: "Last chair at the back. Val and Vlad's dad, still behind the chair." },
 ] as const;
 
 export const FAQ = [

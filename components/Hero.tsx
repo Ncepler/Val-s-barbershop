@@ -85,7 +85,7 @@ export function Hero() {
                 <span className="kp-mask">
                   <span className="kp-mask-in" data-kp-line="">
                     <span className="sr-only">Val&apos;s Elegant Barbershop. </span>
-                    Al, Vlad and Rafael.
+                    Val, Vlad and Rafael.
                   </span>
                 </span>
                 <span className="kp-mask">

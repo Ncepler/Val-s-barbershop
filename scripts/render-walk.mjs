@@ -28,7 +28,7 @@ await page.evaluate(() => {
 
 const views = {
   door: "SHOP.VIEWS.door",
-  al: "SHOP.VIEWS.chair(1)",
+  val: "SHOP.VIEWS.chair(1)",
   vlad: "SHOP.VIEWS.chair(3)",
   rafael: "SHOP.VIEWS.chair(4)",
   shop: "SHOP.VIEWS.shop",
@@ -42,7 +42,7 @@ for (const [name, view] of Object.entries(views)) {
 // Where the labels sit on the overhead picture, as percentages.
 const spots = await page.evaluate(() => {
   const s = SHOP.SPOTS;
-  const all = { door: s.door, register: s.register, waiting: s.waiting, Al: s.chair(1), Vlad: s.chair(3), Rafael: s.chair(4) };
+  const all = { door: s.door, register: s.register, waiting: s.waiting, Val: s.chair(1), Vlad: s.chair(3), Rafael: s.chair(4) };
   window.shop.render(SHOP.VIEWS.shop);
   return Object.fromEntries(
     Object.entries(all).map(([key, p]) => {
