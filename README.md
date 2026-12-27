@@ -29,11 +29,12 @@ Open [http://localhost:3000](http://localhost:3000).
 
 - `/book` — customers pick a day, time, barber, then leave name and phone. No payment.
 - `/admin` — the shop screen (password). Updates every 5 seconds. Bookings, breaks, days off.
-- `lib/booking/` — 20-minute times (from `HOURS`), storage and sign-in. Bookings are one JSON
-  file in a private Vercel Blob store, kept 60 days.
+- `lib/booking/` — 20-minute times (from `HOURS`), storage and sign-in. Bookings are kept
+  60 days in Supabase, schema `barber` (`supabase/barber.sql`).
 
-In Vercel: create a Blob store with **Private** access under Storage, connect it to this project,
-set `ADMIN_PASSWORD`, and redeploy.
+Setup: run `supabase/barber.sql`, give the login a password
+(`alter role barber_app password '...';`), then set `BARBER_DATABASE_URL` and
+`ADMIN_PASSWORD` in Vercel and redeploy.
 
 ## Environment
 
