@@ -37,7 +37,7 @@ export const PRICES = [
 export const BARBERS = [
   { chair: 1, name: "Val", note: "First chair inside the door. Runs the shop, cuts every day." },
   { chair: 3, name: "Vlad", note: "Runs the shop, cuts every day." },
-  { chair: 4, name: "Rafael", note: "Last chair at the back. Val and Vlad's dad, still behind the chair." },
+  { chair: 4, name: "Rafael", note: "Last chair at the back, cutting alongside Val and Vlad." },
 ] as const;
 
 export const FAQ = [
