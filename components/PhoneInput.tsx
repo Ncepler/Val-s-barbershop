@@ -54,9 +54,17 @@ export function PhoneInput({
         value={value}
         onChange={(e) => {
           const { value: typed, selectionStart } = e.target;
-          const digits = toDigits(typed);
+          let digits = toDigits(typed);
+          let before = typed.slice(0, selectionStart ?? typed.length).replace(/\D/g, "").length;
+          // Deleting a dash should delete the number beside it, not do nothing.
+          const how = (e.nativeEvent as InputEvent).inputType;
+          if (typed.length === value.length - 1 && digits === toDigits(value)) {
+            if (how === "deleteContentBackward" && before > 0) before--;
+            else if (how !== "deleteContentForward") before = -1;
+            if (before >= 0) digits = digits.slice(0, before) + digits.slice(before + 1);
+            else before = digits.length;
+          }
           const next = formatPhone(digits);
-          const before = typed.slice(0, selectionStart ?? typed.length).replace(/\D/g, "").length;
           let at = 0;
           for (let seen = 0; at < next.length && seen < before; at++) if (/\d/.test(next[at])) seen++;
           caret.current = at;

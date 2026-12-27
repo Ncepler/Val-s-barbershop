@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { BARBER_NAMES, cleanPhone, isDate, openSlots, todayAtShop, type Booking } from "@/lib/booking/schedule";
+import { limiter, visitor } from "@/lib/booking/limit";
+import { BARBER_NAMES, cleanName, cleanPhone, isDate, openSlots, todayAtShop, type Booking } from "@/lib/booking/schedule";
 import { mutate, storageReady } from "@/lib/booking/store";
 
 const MAX_PER_PHONE = 4; // upcoming online bookings, enough for a family
+const perVisitor = limiter(8, 60 * 60_000); // stops a script filling the calendar
 
 class Refused extends Error {
   constructor(message: string, readonly status = 409) {
@@ -18,23 +20,31 @@ export async function POST(req: Request) {
   if (!body) return fail("Invalid request.", 400);
 
   const { date, time, barber } = body;
-  const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ").slice(0, 60) : "";
+  const name = cleanName(body.name);
   const phone = cleanPhone(body.phone);
   if (!name) return fail("Please enter your name.", 400);
   if (!phone) return fail("Please enter a 10-digit phone number.", 400);
   if (!isDate(date) || typeof time !== "number") return fail("Please pick a day and time.", 400);
   if (typeof barber !== "string" || (barber !== "any" && !BARBER_NAMES.includes(barber))) return fail("Please pick a barber.", 400);
 
+  const from = visitor(req);
+  if (perVisitor.full(from)) return fail("Too many bookings from here. Please call the shop.", 429);
+  const refund = perVisitor.count(from);
+
   try {
     const booking = await mutate((data) => {
+      const today = todayAtShop().date;
+      const mine = data.bookings.filter((b) => b.phone === phone && b.date >= today);
+      const same = mine.find((b) => b.date === date && b.time === time && b.name.toLowerCase() === name.toLowerCase());
+      if (same) {
+        // Sent again because the first answer got lost: it worked, say so.
+        if (barber !== "any" && barber !== same.barber) throw new Refused("You already have a chair at that time.");
+        refund();
+        return same;
+      }
       const slot = openSlots(data, date).find((s) => s.time === time);
       if (!slot || (barber !== "any" && !slot.barbers.includes(barber))) {
         throw new Refused("Sorry, that time was just taken. Please pick another.");
-      }
-      const today = todayAtShop().date;
-      const mine = data.bookings.filter((b) => b.phone === phone && b.date >= today);
-      if (mine.some((b) => b.date === date && b.time === time && b.name.toLowerCase() === name.toLowerCase())) {
-        throw new Refused("You already have a chair at that time.");
       }
       if (mine.filter((b) => b.source === "online").length >= MAX_PER_PHONE) {
         throw new Refused("That number has several bookings already. Please call the shop.", 429);
@@ -48,6 +58,7 @@ export async function POST(req: Request) {
     });
     return Response.json({ booking: { date: booking.date, time: booking.time, barber: booking.barber, name: booking.name } });
   } catch (error) {
+    refund();
     if (error instanceof Refused) return fail(error.message, error.status);
     console.error("book:", error);
     return fail("Something went wrong. Please try again, or call the shop.", 500);

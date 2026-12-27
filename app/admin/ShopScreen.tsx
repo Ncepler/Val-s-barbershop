@@ -300,8 +300,13 @@ function SheetView({
 }) {
   const slots = slotsFor(date);
   const [barber, setBarber] = React.useState(sheet.kind === "slot" ? sheet.barber : BARBER_NAMES[0]);
-  const [time, setTime] = React.useState(sheet.kind === "slot" ? sheet.time : (slots[0] ?? 0));
-  const [until, setUntil] = React.useState((slots[0] ?? 0) + 40);
+  // Start at the next time still to come, which is what a walk-in wants.
+  const [next] = React.useState(() => {
+    const at = todayAtShop();
+    return (date === at.date ? slots.find((t) => t + 20 > at.minutes) : undefined) ?? slots[0] ?? 0;
+  });
+  const [time, setTime] = React.useState(sheet.kind === "slot" ? sheet.time : next);
+  const [until, setUntil] = React.useState(next + 40);
   const [name, setName] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [repeat, setRepeat] = React.useState(false);
@@ -324,9 +329,13 @@ function SheetView({
     else close();
   }
 
+  const free = slots.filter((t) => !data.bookings.some((b) => b.date === date && b.barber === barber && b.time === t));
+  // If the chosen time is taken for this barber, offer their next free one.
+  const addTime = sheet.kind === "slot" || free.includes(time) ? time : (free.find((t) => t >= time) ?? free[0]);
+
   const add = (e: React.FormEvent) => {
     e.preventDefault();
-    run({ type: "add", date, time, barber, name, phone });
+    run({ type: "add", date, time: addTime, barber, name, phone });
   };
 
   function breakDates() {
@@ -406,7 +415,6 @@ function SheetView({
       </>
     );
   } else if (sheet.kind === "add") {
-    const free = slots.filter((t) => !data.bookings.some((b) => b.date === date && b.barber === barber && b.time === t));
     body = (
       <>
         <h2 className="display">Add booking</h2>
@@ -415,10 +423,10 @@ function SheetView({
           {barberPick}
           <label>
             Time
-            <select value={time} onChange={(e) => setTime(Number(e.target.value))}>{timeOptions(free)}</select>
+            <select value={addTime ?? ""} onChange={(e) => setTime(Number(e.target.value))}>{timeOptions(free)}</select>
           </label>
           {who}
-          <button type="submit" className="ad-btn ad-btn-main" disabled={busy || !name.trim() || !free.includes(time)}>Book</button>
+          <button type="submit" className="ad-btn ad-btn-main" disabled={busy || !name.trim() || addTime === undefined}>Book</button>
         </form>
       </>
     );

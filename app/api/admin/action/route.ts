@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isSignedIn } from "@/lib/booking/auth";
-import { BARBER_NAMES, cleanPhone, isDate, isTaken, slotsFor } from "@/lib/booking/schedule";
+import { BARBER_NAMES, cleanName, cleanPhone, isDate, isTaken, slotsFor } from "@/lib/booking/schedule";
 import { mutate } from "@/lib/booking/store";
 
 class Refused extends Error {}
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
 
     if (type === "add") {
       const { date, time } = body;
-      const name = typeof body.name === "string" ? body.name.trim().slice(0, 60) : "";
+      const name = cleanName(body.name);
       const phone = body.phone ? cleanPhone(body.phone) : "";
       if (!name) return fail("Enter a name.");
       if (phone === null) return fail("That phone number isn't 10 digits.");

@@ -75,6 +75,16 @@ export function formatPhone(digits: string): string {
   return [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6)].filter(Boolean).join("-");
 }
 
+/**
+ * A name fit to show on the shop screen, or "" if there's nothing to read.
+ * Drops invisible and control characters, which also upset the database.
+ */
+export function cleanName(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const name = [...raw.replace(/\s+/g, " ").replace(/\p{C}/gu, "").trim()].slice(0, 60).join("").trim();
+  return /[\p{L}\p{N}]/u.test(name) ? name : "";
+}
+
 /** Ten US digits, or null. */
 export function cleanPhone(raw: unknown): string | null {
   if (typeof raw !== "string") return null;

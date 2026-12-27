@@ -3,7 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 import { PhoneInput } from "@/components/PhoneInput";
-import { cleanPhone, formatDate, formatPhone, formatTime, type OpenDay } from "@/lib/booking/schedule";
+import { cleanName, cleanPhone, formatDate, formatPhone, formatTime, type OpenDay } from "@/lib/booking/schedule";
 import { NAME, PHONE, TEL } from "@/lib/shop";
 import "./book.css";
 import { DayPicker } from "./DayPicker";
@@ -32,6 +32,30 @@ export function BookingFlow() {
   const [phone, setPhone] = React.useState("");
   const [tried, setTried] = React.useState(false); // pressed Continue with something missing
   const heading = React.useRef<HTMLHeadingElement>(null);
+  const ticket = React.useRef(0); // bumps on Back, to drop a step still loading
+  const saving = React.useRef(false);
+  const current = React.useRef<Step>("day");
+  const chosen = React.useRef({ date: "", time: null as number | null, barber: "" });
+
+  React.useEffect(() => {
+    current.current = step;
+    chosen.current = { date, time, barber };
+  });
+
+  // Each step is a page of browser history, so the phone's Back button goes
+  // back one step instead of leaving.
+  const track = React.useCallback((next: Step) => {
+    const depth = (s: unknown) => Math.max(0, ORDER.indexOf(s as Step));
+    const move = depth(next) - depth(window.history.state?.bk);
+    if (next === "done") window.history.replaceState({ bk: next }, "");
+    else if (move > 0) window.history.pushState({ bk: next }, "");
+    else if (move < 0) window.history.go(move);
+  }, []);
+  const moveTo = React.useCallback((next: Step) => {
+    track(next);
+    current.current = next;
+    setStep(next);
+  }, [track]);
 
   const load = React.useCallback(
     () =>
@@ -48,6 +72,32 @@ export function BookingFlow() {
   React.useEffect(() => {
     void load();
   }, [load]);
+
+  React.useEffect(() => {
+    // Keep what Next.js stores there, or going back would reload the page.
+    window.history.replaceState({ ...window.history.state, bk: "day" }, "");
+    const onPop = (e: PopStateEvent) => {
+      if (saving.current) return;
+      let to: Step = e.state?.bk ?? "day";
+      const have = chosen.current;
+      const finished = current.current === "done";
+      // Never land on a step whose choices are gone, or re-open a finished one.
+      if (finished || !have.date || (ORDER.indexOf(to) > 1 && have.time === null) || (ORDER.indexOf(to) > 2 && !have.barber)) to = "day";
+      if (finished) {
+        setDate("");
+        setTime(null);
+        setBarber("");
+      }
+      ticket.current++; // whatever was loading is no longer wanted
+      setBusy(null);
+      if (to === current.current) return;
+      current.current = to;
+      setStep(to);
+      setError("");
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   // Each new step starts at its heading, for scroll position and screen readers.
   React.useEffect(() => {
@@ -67,21 +117,26 @@ export function BookingFlow() {
     const d = picked.date ?? date;
     const t = picked.time === undefined ? time : picked.time;
     const b = picked.barber ?? barber;
+    const mine = ticket.current;
+    track(next); // now, so Back works while this is still loading
     try {
       const [fresh] = await Promise.all([fetchDays(), pause()]);
+      if (mine !== ticket.current) return;
       setDays(fresh);
       const freshDay = fresh.find((x) => x.date === d);
       const freshSlot = freshDay?.slots.find((s) => s.time === t);
       if (next === "time" && !freshDay?.slots.length) {
         setError("That day just filled up. Please pick another.");
-        setStep("day");
+        moveTo("day");
       } else if (ORDER.indexOf(next) > 1 && (!freshSlot || (b && b !== "any" && next !== "barber" && !freshSlot.barbers.includes(b)))) {
         setError("Sorry, that time was just taken. Please pick another.");
-        setStep("time");
+        moveTo("time");
       } else {
-        setStep(next);
+        moveTo(next);
       }
     } catch (e) {
+      if (mine !== ticket.current) return;
+      track(current.current);
       setError((e as Error).message);
     }
     setBusy(null);
@@ -90,6 +145,7 @@ export function BookingFlow() {
   async function confirm() {
     setError("");
     setBusy("Saving your chair");
+    saving.current = true;
     try {
       const [res] = await Promise.all([
         fetch("/api/book", {
@@ -102,23 +158,24 @@ export function BookingFlow() {
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         setBarber(body.booking.barber);
-        setStep("done");
+        moveTo("done");
       } else {
         setError(body.error ?? "Something went wrong. Please try again.");
         if (res.status === 409) {
           setDays(await fetchDays());
-          setStep("time");
+          moveTo("time");
         }
       }
     } catch {
       setError("No connection. Please try again, or call the shop.");
     }
+    saving.current = false;
     setBusy(null);
   }
 
   function submitDetails(e: React.FormEvent) {
     e.preventDefault();
-    const missing = !name.trim() ? "name" : !cleanPhone(phone) ? "phone" : null;
+    const missing = !cleanName(name) ? "name" : !cleanPhone(phone) ? "phone" : null;
     setTried(missing !== null);
     if (missing) return (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>(`[name=${missing}]`)?.focus();
     go("confirm", "Almost there");
@@ -130,7 +187,7 @@ export function BookingFlow() {
       className="bk-back"
       onClick={() => {
         setError("");
-        setStep(to);
+        moveTo(to);
       }}
     >
       ← Back
@@ -250,8 +307,8 @@ export function BookingFlow() {
             <form className="bk-form" onSubmit={submitDetails} noValidate>
               <label>
                 Name
-                <input name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} aria-invalid={tried && !name.trim()} required />
-                {tried && !name.trim() && <span className="field-bad">Enter your name.</span>}
+                <input name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} aria-invalid={tried && !cleanName(name)} required />
+                {tried && !cleanName(name) && <span className="field-bad">Enter your name.</span>}
               </label>
               <label>
                 Phone number

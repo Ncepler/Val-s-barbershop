@@ -11,7 +11,7 @@
 .bk-progress li[data-on] { background: var(--oxblood); }
 .bk-back { padding: 0.5rem 0; margin-bottom: 0.5rem; color: var(--ink-soft); }
 .bk-title { margin: 0 0 0.6rem; font-size: clamp(2.25rem, 8vw, 4rem); outline: none; }
-.bk-sub { margin: 0 0 1.5rem; color: var(--ink-soft); }
+.bk-sub { margin: 0 0 1.5rem; color: var(--ink-soft); overflow-wrap: anywhere; }
 .bk-error { margin: 0 0 1.5rem; padding: 0.85rem 1rem; border-left: 4px solid var(--oxblood); background: var(--paper); }
 .bk-grid, .bk-list { margin: 1.25rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
 .bk-month { max-width: 30rem; margin-top: 1.5rem; }

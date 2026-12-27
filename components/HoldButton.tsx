@@ -33,6 +33,10 @@ export function HoldButton({ label, disabled, onHeld }: { label: string; disable
       data-holding={holding || undefined}
       disabled={disabled}
       onPointerDown={(e) => e.button === 0 && start()}
+      // The pop-up closes while the finger is still down, and lifting it would
+      // tap whatever is underneath. Listening on the button itself still works
+      // once it's gone from the page.
+      onTouchStart={(e) => e.currentTarget.addEventListener("touchend", (end) => end.preventDefault(), { once: true, passive: false })}
       onPointerUp={stop}
       onPointerCancel={stop}
       onPointerLeave={stop}

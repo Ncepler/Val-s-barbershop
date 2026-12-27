@@ -40,7 +40,7 @@
 .ad-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; }
 .ad-top h1 { margin: 0; font-size: clamp(1.25rem, 3vw, 2rem); text-align: center; }
 .ad-new { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 1rem; background: #f4c95d; }
-.ad-new button { min-height: 2.75rem; padding: 0 0.85rem; background: #fff; text-align: left; }
+.ad-new button { max-width: 100%; overflow-wrap: anywhere; min-height: 2.75rem; padding: 0 0.85rem; background: #fff; text-align: left; }
 .ad-new .ad-new-ok { background: var(--espresso); color: var(--bone); margin-left: auto; }
 .ad-closed { flex: 1; display: grid; place-items: center; margin: 0; font-size: 3rem; color: var(--oxblood); }
 
