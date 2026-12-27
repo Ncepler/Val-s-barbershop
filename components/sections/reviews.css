@@ -29,7 +29,7 @@
   mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
 }
 /* Two identical sets; moving by exactly one of them loops with no jump. */
-.review-track { display: flex; width: max-content; animation: review-scroll 160s linear infinite; }
+.review-track { display: flex; width: max-content; animation: review-scroll linear infinite; }
 @keyframes review-scroll {
   to { transform: translate3d(-50%, 0, 0); }
 }

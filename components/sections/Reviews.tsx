@@ -52,7 +52,8 @@ export function Reviews() {
         </div>
       </div>
       <div className={`review-window${paused ? " is-paused" : ""}`}>
-        <div className="review-track">
+        {/* Timed per card, so adding reviews does not speed the row up. */}
+        <div className="review-track" style={{ animationDuration: `${REVIEWS.length * 9.4}s` }}>
           <Cards />
           <Cards copy />
         </div>
