@@ -22,14 +22,14 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://valselegant.com"),
   title: "Val's Elegant Barbershop — Barbershop in Roslyn, NY",
   description:
-    "Al and Vlad cut hair at 8 Main St in Roslyn Village. Haircuts, fades, beard trims, and hot towel shaves. Walk in or call (516) 399-2220.",
+    "Val and Vlad cut hair at 8 Main St in Roslyn Village. Haircuts, fades, beard trims, and hot towel shaves. Walk in or call (516) 399-2220.",
   alternates: {
     canonical: "https://valselegant.com",
   },
   openGraph: {
     title: "Val's Elegant Barbershop — Barbershop in Roslyn, NY",
     description:
-      "Al and Vlad cut hair at 8 Main St in Roslyn Village. Haircuts, fades, beard trims, and hot towel shaves. Walk in or call (516) 399-2220.",
+      "Val and Vlad cut hair at 8 Main St in Roslyn Village. Haircuts, fades, beard trims, and hot towel shaves. Walk in or call (516) 399-2220.",
     url: "https://valselegant.com",
     siteName: "Val's Elegant Barbershop",
     locale: "en_US",
