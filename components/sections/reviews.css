@@ -1,0 +1,63 @@
+/* Reviews: one slow row, right to left. */
+.reviews { padding: clamp(4rem, 9vw, 7rem) 0; }
+.reviews-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 0 var(--gutter) clamp(2rem, 4vw, 3rem);
+}
+.reviews-head h2 { margin: 0; }
+.reviews-tools { display: flex; align-items: center; gap: 1.5rem; }
+.reviews-tools a { text-decoration: underline; text-underline-offset: 0.3em; }
+.reviews-tools button {
+  min-width: 5.5rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--brass);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.reviews-tools button:active { transform: scale(0.97); }
+
+.review-window {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+/* Two identical sets; moving by exactly one of them loops with no jump. */
+.review-track { display: flex; width: max-content; animation: review-scroll 160s linear infinite; }
+@keyframes review-scroll {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.review-window.is-paused .review-track { animation-play-state: paused; }
+@media (hover: hover) and (pointer: fine) {
+  .review-window:hover .review-track { animation-play-state: paused; }
+}
+.review-set { display: flex; margin: 0; padding: 0; list-style: none; }
+.review { display: flex; flex: none; width: min(24rem, 82vw); padding-right: 1.25rem; }
+.review figure {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  margin: 0;
+  padding: 1.75rem;
+  background: var(--bone);
+  color: var(--espresso);
+  border-top: 3px solid var(--brass);
+}
+.review-stars { display: flex; gap: 0.2rem; color: var(--oxblood); }
+.review-stars svg { width: 1.15rem; height: 1.15rem; fill: currentColor; }
+.review blockquote { margin: 0; text-wrap: pretty; }
+.review figcaption { margin-top: auto; font-size: 1.15rem; color: var(--oxblood); }
+
+/* No movement: the same row, swiped or scrolled by hand. */
+@media (prefers-reduced-motion: reduce) {
+  .review-window { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .review-track { animation: none; padding-left: var(--gutter); }
+  .review-set[aria-hidden], .reviews-tools button { display: none; }
+}
