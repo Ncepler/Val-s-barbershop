@@ -95,9 +95,14 @@ export function Hero() {
                 </span>
               </h1>
               <div className="hero-act" data-kp-fade="">
-                <a href={TEL} className="btn hero-call">
-                  Call {PHONE}
-                </a>
+                <div className="hero-buttons">
+                  <a href="/book" className="btn hero-book">
+                    Book a chair
+                  </a>
+                  <a href={TEL} className="btn hero-call">
+                    Call {PHONE}
+                  </a>
+                </div>
                 <OpenStatus className="hero-status" />
               </div>
             </div>

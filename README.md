@@ -25,6 +25,16 @@ Open [http://localhost:3000](http://localhost:3000).
 - `lib/shop.ts` — phone, address, hours, prices, barbers, questions.
 - `lib/photos.ts` — where real photos get plugged in (see `public/photos/README.md`).
 
+## Booking
+
+- `/book` — customers pick a day, time, barber, then leave name and phone. No payment.
+- `/admin` — the shop screen (password). Updates every 5 seconds. Bookings, breaks, days off.
+- `lib/booking/` — 20-minute times (from `HOURS`), storage and sign-in. Bookings are one JSON
+  file in a private Vercel Blob store, kept 60 days.
+
+In Vercel: create a Blob store with **Private** access under Storage, connect it to this project,
+set `ADMIN_PASSWORD`, and redeploy.
+
 ## Environment
 
 Copy `.env.example` to `.env.local` and set `CLIENT_EMAIL` to the address that

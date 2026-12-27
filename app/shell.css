@@ -21,6 +21,10 @@
 .site-status .open-detail { display: none; }
 .site-header .btn { min-height: 2.75rem; padding: 0 1.1rem; font-size: 0.95rem; }
 .site-call-short { display: none; }
+/* Book is the main button, calling sits beside it. */
+.site-header .site-call, .hero .hero-call { background: transparent; color: inherit; }
+.site-header .site-call:hover, .hero .hero-call:hover { background: rgb(169 129 63 / 0.18); }
+.hero-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
 @media (max-width: 1023px) { .site-nav { display: none; } }
 @media (max-width: 767px) {
   :root { --header-h: 3.75rem; }
@@ -85,6 +89,9 @@
   .hero-line, .hero-act { max-width: none; }
   .hero-line { font-size: clamp(1.6rem, 7vw, 2.6rem); }
   .hero-act { align-items: flex-start; text-align: left; }
+  .hero-buttons { justify-content: flex-start; }
+  /* The header already has Call; one button keeps the words off the chair. */
+  .hero .hero-call { display: none; }
 }
 
 /* ── Curtain ──────────────────────────────────────────────────────────── */

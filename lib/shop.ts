@@ -43,7 +43,7 @@ export const BARBERS = [
 export const FAQ = [
   {
     q: "Do I need an appointment?",
-    a: "No, walk-ins are always welcome. We don't take appointments online, so if you'd rather have a chair held for you, give the shop a call at (516) 399-2220.",
+    a: "No, walk-ins are always welcome. If you'd rather have a chair held for you, book online or call the shop at (516) 399-2220.",
   },
   {
     q: "What are your hours?",

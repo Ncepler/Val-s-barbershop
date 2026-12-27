@@ -27,6 +27,9 @@ export function Header() {
         <a href="#visit">Visit</a>
       </nav>
       <OpenStatus className="site-status" />
+      <a href="/book" className="btn site-book">
+        Book
+      </a>
       <a href={TEL} className="btn site-call" aria-label={`Call the shop, ${PHONE}`}>
         <span className="site-call-long">{PHONE}</span>
         <span className="site-call-short">Call</span>
