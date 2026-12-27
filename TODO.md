@@ -5,5 +5,5 @@
 - [ ] Generate the close-up images Higgsfield refused (daily limit): folded hot
       towel, straight razor and brush, scissors and comb in a jar. The hero chair
       is already covered by a cut-out of `public/the-chair.webp`.
-- [ ] Decide on the search description in `app/layout.tsx`: it says "Val and
+- [ ] Decide on the search description in `app/layout.tsx`: it says "Al and
       Vlad cut hair" and does not mention Al or Rafael.
