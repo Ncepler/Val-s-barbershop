@@ -70,8 +70,9 @@ export function formatDate(date: string, style: "long" | "short" = "long"): stri
   }).format(asDate(date));
 }
 
+/** 516-555-0142, also while only part of it has been typed. */
 export function formatPhone(digits: string): string {
-  return digits.length === 10 ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}` : digits;
+  return [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6)].filter(Boolean).join("-");
 }
 
 /** Ten US digits, or null. */
@@ -79,7 +80,8 @@ export function cleanPhone(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   let digits = raw.replace(/\D/g, "");
   if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
-  return digits.length === 10 ? digits : null;
+  // No US area code starts with 1.
+  return digits.length === 10 && digits[0] !== "1" ? digits : null;
 }
 
 export const isTaken = (data: ShopData, date: string, time: number, barber: string) =>

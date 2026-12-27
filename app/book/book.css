@@ -14,7 +14,19 @@
 .bk-sub { margin: 0 0 1.5rem; color: var(--ink-soft); }
 .bk-error { margin: 0 0 1.5rem; padding: 0.85rem 1rem; border-left: 4px solid var(--oxblood); background: var(--paper); }
 .bk-grid, .bk-list { margin: 1.25rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
-.bk-days { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+.bk-month { max-width: 30rem; margin-top: 1.5rem; }
+.bk-month h2 { margin: 0 0 0.5rem; font-size: 1.5rem; }
+.bk-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35rem; text-align: center; }
+.bk-dow { padding-bottom: 0.25rem; font-size: 0.8rem; color: var(--ink-soft); }
+.bk-day { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 3.25rem; border: 1px solid transparent; font-size: 1.125rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+button.bk-day { border-color: rgb(30 20 13 / 0.3); background: #fffaf0; font-weight: 600; }
+button.bk-day:disabled { border-color: transparent; background: transparent; font-weight: 400; color: rgb(30 20 13 / 0.35); }
+span.bk-day { color: rgb(30 20 13 / 0.25); }
+.bk-day.is-today { border: 3px solid var(--oxblood); }
+.bk-day small { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+@media (hover: hover) and (pointer: fine) {
+  button.bk-day:hover:not(:disabled) { background: var(--oxblood); border-color: var(--oxblood); color: var(--bone); }
+}
 .bk-times { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
 .bk-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; width: 100%; min-height: 3.5rem; padding: 0.75rem; border: 1px solid rgb(30 20 13 / 0.35); background: transparent; }
 .bk-choice:hover:not(:disabled) { background: var(--oxblood); color: var(--bone); border-color: var(--oxblood); }
@@ -26,6 +38,8 @@
 .bk-form { display: grid; gap: 1.25rem; margin-top: 1.25rem; max-width: 24rem; }
 .bk-form label { display: grid; gap: 0.35rem; font-weight: 600; }
 .bk-form input { min-height: 3.25rem; padding: 0 0.9rem; border: 1px solid rgb(30 20 13 / 0.45); background: #fffaf0; font: inherit; font-weight: 400; font-size: 1.125rem; }
+.bk-form input[aria-invalid="true"] { border: 2px solid #b0272a; }
+.field-bad { font-weight: 400; font-size: 0.95rem; color: #b0272a; }
 .bk-summary { margin: 1.5rem 0; border-top: 2px solid var(--espresso); }
 .bk-summary div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.85rem 0; border-bottom: 1px solid rgb(30 20 13 / 0.22); }
 .bk-summary dt { color: var(--ink-soft); }

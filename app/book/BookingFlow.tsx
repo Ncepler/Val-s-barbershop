@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import * as React from "react";
+import { PhoneInput } from "@/components/PhoneInput";
 import { cleanPhone, formatDate, formatPhone, formatTime, type OpenDay } from "@/lib/booking/schedule";
 import { NAME, PHONE, TEL } from "@/lib/shop";
 import "./book.css";
+import { DayPicker } from "./DayPicker";
 
 type Step = "day" | "time" | "barber" | "details" | "confirm" | "done";
 const ORDER: Step[] = ["day", "time", "barber", "details", "confirm"];
@@ -28,6 +30,7 @@ export function BookingFlow() {
   const [barber, setBarber] = React.useState("");
   const [name, setName] = React.useState("");
   const [phone, setPhone] = React.useState("");
+  const [tried, setTried] = React.useState(false); // pressed Continue with something missing
   const heading = React.useRef<HTMLHeadingElement>(null);
 
   const load = React.useCallback(
@@ -115,8 +118,9 @@ export function BookingFlow() {
 
   function submitDetails(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return setError("Please enter your name.");
-    if (!cleanPhone(phone)) return setError("Please enter a 10-digit phone number.");
+    const missing = !name.trim() ? "name" : !cleanPhone(phone) ? "phone" : null;
+    setTried(missing !== null);
+    if (missing) return (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>(`[name=${missing}]`)?.focus();
     go("confirm", "Almost there");
   }
 
@@ -182,26 +186,15 @@ export function BookingFlow() {
         ) : step === "day" ? (
           <section>
             {title("Pick a day")}
-            <ul className="bk-grid bk-days">
-              {days.map((d, i) => (
-                <li key={d.date}>
-                  <button
-                    type="button"
-                    className="bk-choice"
-                    disabled={!d.slots.length}
-                    onClick={() => {
-                      setDate(d.date);
-                      setTime(null);
-                      setBarber("");
-                      go("time", "Checking the times", { date: d.date, time: null, barber: "" });
-                    }}
-                  >
-                    <span className="display bk-choice-main">{i === 0 ? "Today" : formatDate(d.date, "short")}</span>
-                    <span className="bk-choice-sub">{d.slots.length ? `${d.slots.length} times` : "No times"}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <DayPicker
+              days={days}
+              onPick={(picked) => {
+                setDate(picked);
+                setTime(null);
+                setBarber("");
+                go("time", "Checking the times", { date: picked, time: null, barber: "" });
+              }}
+            />
           </section>
         ) : step === "time" ? (
           <section>
@@ -257,11 +250,12 @@ export function BookingFlow() {
             <form className="bk-form" onSubmit={submitDetails} noValidate>
               <label>
                 Name
-                <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} required />
+                <input name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} aria-invalid={tried && !name.trim()} required />
+                {tried && !name.trim() && <span className="field-bad">Enter your name.</span>}
               </label>
               <label>
                 Phone number
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" required />
+                <PhoneInput value={phone} onChange={setPhone} showBad={tried} required autoComplete="tel" />
               </label>
               <button type="submit" className="btn">
                 Continue

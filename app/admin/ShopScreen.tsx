@@ -3,6 +3,8 @@
 // The iPad at the shop: one column per barber, one row per 20 minutes.
 
 import * as React from "react";
+import { HoldButton } from "@/components/HoldButton";
+import { PhoneInput } from "@/components/PhoneInput";
 import {
   addDays,
   BARBER_NAMES,
@@ -356,7 +358,7 @@ function SheetView({
       </label>
       <label>
         Phone (optional)
-        <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="off" />
+        <PhoneInput value={phone} onChange={setPhone} autoComplete="off" />
       </label>
     </>
   );
@@ -372,14 +374,13 @@ function SheetView({
         </p>
         <p className="ad-big">{b.phone ? <a href={`tel:+1${b.phone}`}>{formatPhone(b.phone)}</a> : "No phone number"}</p>
         <p>{b.source === "online" ? "Booked on the website" : "Added at the shop"}</p>
-        <button
-          type="button"
-          className="ad-btn ad-btn-danger"
-          disabled={busy}
-          onClick={() => (sure ? run({ type: "cancel", id: b.id }) : setSure(true))}
-        >
-          {sure ? "Tap again to cancel it" : "Cancel booking"}
-        </button>
+        {sure ? (
+          <HoldButton label="Hold to cancel booking" disabled={busy} onHeld={() => run({ type: "cancel", id: b.id })} />
+        ) : (
+          <button type="button" className="ad-btn ad-btn-danger" onClick={() => setSure(true)}>
+            Cancel booking
+          </button>
+        )}
       </>
     );
   } else if (sheet.kind === "slot") {
