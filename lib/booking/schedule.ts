@@ -11,7 +11,7 @@ export type Booking = {
   id: string;
   date: string; // YYYY-MM-DD, shop time
   time: number; // minutes after midnight
-  barber: string;
+  barber: string; // a barber's name, or "any", "any2"... until one takes it
   name: string;
   phone: string; // 10 digits, or "" for a chair held at the shop without one
   createdAt: number;
@@ -94,6 +94,17 @@ export function cleanPhone(raw: unknown): string | null {
   return digits.length === 10 && digits[0] !== "1" ? digits : null;
 }
 
+/** A "no preference" booking nobody has taken yet. */
+export const isUnassigned = (b: { barber: string }) => b.barber.startsWith("any");
+
+/** Numbered, because the database allows one booking per chair and time. */
+export function unassignedChair(data: ShopData, date: string, time: number): string {
+  const used = new Set(data.bookings.filter((b) => b.date === date && b.time === time).map((b) => b.barber));
+  let n = 1;
+  while (used.has(n === 1 ? "any" : `any${n}`)) n++;
+  return n === 1 ? "any" : `any${n}`;
+}
+
 export const isTaken = (data: ShopData, date: string, time: number, barber: string) =>
   data.bookings.some((b) => b.date === date && b.time === time && b.barber === barber);
 
@@ -109,9 +120,11 @@ export function openSlots(data: ShopData, date: string, now = new Date()): OpenS
   if (date < today.date || date > addDays(today.date, DAYS_AHEAD)) return [];
   return slotsFor(date)
     .filter((time) => date > today.date || time > today.minutes)
-    .map((time) => ({
-      time,
-      barbers: BARBER_NAMES.filter((b) => !isTaken(data, date, time, b) && !isBlocked(data, date, time, b)),
-    }))
+    .map((time) => {
+      const free = BARBER_NAMES.filter((b) => !isTaken(data, date, time, b) && !isBlocked(data, date, time, b));
+      // Each "no preference" booking still needs one of the free barbers.
+      const waiting = data.bookings.filter((b) => b.date === date && b.time === time && isUnassigned(b)).length;
+      return { time, barbers: free.length > waiting ? free : [] };
+    })
     .filter((slot) => slot.barbers.length > 0);
 }

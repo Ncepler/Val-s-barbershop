@@ -24,6 +24,21 @@ export async function POST(req: Request) {
 
     if (typeof barber !== "string" || !BARBER_NAMES.includes(barber)) return fail("Pick a barber.");
 
+    // Who's doing it: takes a "no preference" booking, or moves any booking.
+    if (type === "assign") {
+      const data = await mutate((d) => {
+        const booking = d.bookings.find((b) => b.id === body.id);
+        if (!booking) throw new Refused("That booking was cancelled.");
+        if (booking.barber !== barber && isTaken(d, booking.date, booking.time, barber)) {
+          throw new Refused(`${barber} already has someone then.`);
+        }
+        // A new object, so the store knows to write it again.
+        d.bookings = d.bookings.map((b) => (b === booking ? { ...b, barber } : b));
+        return d;
+      });
+      return Response.json(data);
+    }
+
     if (type === "add") {
       const { date, time } = body;
       const name = cleanName(body.name);

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { limiter, visitor } from "@/lib/booking/limit";
-import { BARBER_NAMES, cleanName, cleanPhone, isDate, openSlots, todayAtShop, type Booking } from "@/lib/booking/schedule";
+import { BARBER_NAMES, cleanName, cleanPhone, isDate, isUnassigned, openSlots, todayAtShop, unassignedChair, type Booking } from "@/lib/booking/schedule";
 import { mutate, storageReady } from "@/lib/booking/store";
 
 const MAX_PER_PHONE = 4; // upcoming online bookings, enough for a family
@@ -49,14 +49,13 @@ export async function POST(req: Request) {
       if (mine.filter((b) => b.source === "online").length >= MAX_PER_PHONE) {
         throw new Refused("That number has several bookings already. Please call the shop.", 429);
       }
-      // "Anyone": whoever has the lightest day.
-      const load = (b: string) => data.bookings.filter((x) => x.date === date && x.barber === b).length;
-      const who = barber === "any" ? [...slot.barbers].sort((a, b) => load(a) - load(b))[0] : barber;
+      // "No preference" waits on the shop screen for a barber to take it.
+      const who = barber === "any" ? unassignedChair(data, date, time) : barber;
       const made: Booking = { id: randomUUID(), date, time, barber: who, name, phone, createdAt: Date.now(), source: "online" };
       data.bookings.push(made);
       return made;
     });
-    return Response.json({ booking: { date: booking.date, time: booking.time, barber: booking.barber, name: booking.name } });
+    return Response.json({ booking: { date: booking.date, time: booking.time, barber: isUnassigned(booking) ? "any" : booking.barber, name: booking.name } });
   } catch (error) {
     refund();
     if (error instanceof Refused) return fail(error.message, error.status);

@@ -13,12 +13,14 @@ import {
   formatDate,
   formatPhone,
   formatTime,
+  isUnassigned,
   slotsFor,
   todayAtShop,
   weekdayOf,
   type Booking,
   type ShopData,
 } from "@/lib/booking/schedule";
+import { ding, onSoundChange, soundReady, unlockSound } from "./ding";
 
 const EVERY = 5000;
 
@@ -51,11 +53,15 @@ export function ShopScreen() {
     const seen = known.current;
     if (seen) {
       const arrived = next.bookings.filter((b) => !seen.has(b.id) && b.source === "online");
-      if (arrived.length) setFresh((f) => [...f, ...arrived]);
+      if (arrived.length) {
+        setFresh((f) => [...f, ...arrived]);
+        ding();
+      }
     }
     known.current = new Set([...(seen ?? []), ...next.bookings.map((b) => b.id)]);
-    const ids = new Set(next.bookings.map((b) => b.id));
-    setFresh((f) => (f.every((b) => ids.has(b.id)) ? f : f.filter((b) => ids.has(b.id))));
+    // Drop cancelled ones, and keep the rest up to date.
+    const latest = new Map(next.bookings.map((b) => [b.id, b]));
+    setFresh((f) => (f.length ? f.flatMap((b) => latest.get(b.id) ?? []) : f));
   }, []);
 
   // Ask for the latest every five seconds, one request at a time.
@@ -83,6 +89,18 @@ export function ShopScreen() {
       clearTimeout(timer);
     };
   }, [accept]);
+
+  // Any touch switches the bell on, and back on after the iPad has slept.
+  const sound = React.useSyncExternalStore(onSoundChange, soundReady, () => false);
+  React.useEffect(() => {
+    const wake = () => void unlockSound();
+    window.addEventListener("pointerup", wake);
+    window.addEventListener("keydown", wake);
+    return () => {
+      window.removeEventListener("pointerup", wake);
+      window.removeEventListener("keydown", wake);
+    };
+  }, []);
 
   // Keep the plugged-in iPad from going to sleep, where the browser allows it.
   React.useEffect(() => {
@@ -128,6 +146,9 @@ export function ShopScreen() {
   const onDay = data.bookings.filter((b) => b.date === date);
   const at = new Map(onDay.map((b) => [`${b.barber}|${b.time}`, b]));
   const freshIds = new Set(fresh.map((b) => b.id));
+  const waiting = onDay.filter(isUnassigned).sort((a, b) => a.time - b.time || a.createdAt - b.createdAt);
+  const [assignError, setAssignError] = React.useState("");
+  const assign = async (id: string, barber: string) => setAssignError(await act({ type: "assign", id, barber }));
   const nextSlot = date === now.date ? slots.find((t) => t + 20 > now.minutes) : undefined;
 
   // Start each day at the current time.
@@ -152,6 +173,13 @@ export function ShopScreen() {
           </button>
           <button type="button" className="ad-btn" onClick={() => setSheet({ kind: "break" })} disabled={!slots.length}>
             Break / time off
+          </button>
+          <button
+            type="button"
+            className={`ad-btn ${sound ? "" : "ad-btn-sound"}`}
+            onClick={() => unlockSound().then(ding)}
+          >
+            {sound ? "Test sound" : "Turn sound on"}
           </button>
           <button type="button" className="ad-btn ad-btn-quiet" onClick={signOut}>Sign out</button>
         </div>
@@ -186,11 +214,39 @@ export function ShopScreen() {
                   setFresh((f) => f.filter((x) => x.id !== b.id));
                 }}
               >
-                <strong>New booking:</strong> {b.name}, {formatDate(b.date, "short")} at {formatTime(b.time)} with {b.barber}
+                <strong>New booking:</strong> {b.name}, {formatDate(b.date, "short")} at {formatTime(b.time)}{" "}
+                {isUnassigned(b) ? "(no preference)" : `with ${b.barber}`}
               </button>
             ))}
             <button type="button" className="ad-new-ok" onClick={() => setFresh([])}>OK</button>
           </div>
+        )}
+
+        {waiting.length > 0 && (
+          <section className="ad-any" aria-label="No preference">
+            <h2 className="display">No preference: who&apos;s taking them?</h2>
+            {assignError && <p className="ad-warn" role="alert">{assignError}</p>}
+            <ul>
+              {waiting.map((b) => (
+                <li key={b.id}>
+                  <button type="button" className="ad-any-who" onClick={() => setSheet({ kind: "booking", booking: b })}>
+                    <strong>{formatTime(b.time)}</strong> {b.name}
+                  </button>
+                  {BARBER_NAMES.map((barber) => (
+                    <button
+                      key={barber}
+                      type="button"
+                      className="ad-btn"
+                      disabled={at.has(`${barber}|${b.time}`)}
+                      onClick={() => assign(b.id, barber)}
+                    >
+                      {barber}
+                    </button>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {!slots.length ? (
@@ -374,15 +430,29 @@ function SheetView({
 
   let body: React.ReactNode;
   if (sheet.kind === "booking") {
-    const b = sheet.booking;
+    const b = data.bookings.find((x) => x.id === sheet.booking.id) ?? sheet.booking;
     body = (
       <>
         <h2 className="display">{b.name}</h2>
         <p className="ad-big">
-          {formatDate(b.date)} at {formatTime(b.time)} with {b.barber}
+          {formatDate(b.date)} at {formatTime(b.time)} {isUnassigned(b) ? "(no preference)" : `with ${b.barber}`}
         </p>
         <p className="ad-big">{b.phone ? <a href={`tel:+1${b.phone}`}>{formatPhone(b.phone)}</a> : "No phone number"}</p>
         <p>{b.source === "online" ? "Booked on the website" : "Added at the shop"}</p>
+        <p>{isUnassigned(b) ? "Who's taking it?" : "Move to another barber:"}</p>
+        <div className="ad-pick">
+          {BARBER_NAMES.filter((name) => name !== b.barber).map((name) => (
+            <button
+              key={name}
+              type="button"
+              className="ad-btn"
+              disabled={busy || data.bookings.some((x) => x.date === b.date && x.time === b.time && x.barber === name)}
+              onClick={() => run({ type: "assign", id: b.id, barber: name })}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
         {sure ? (
           <HoldButton label="Hold to cancel booking" disabled={busy} onHeld={() => run({ type: "cancel", id: b.id })} />
         ) : (

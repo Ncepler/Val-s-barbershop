@@ -54,15 +54,16 @@ const blockKeys = (data: ShopData) =>
     ),
   );
 
-/** Writes only what `change` added or took away. */
+/** Writes only what `change` added, took away or replaced. */
 async function save(sql: postgres.TransactionSql, before: { bookings: Booking[]; blocks: Set<string> }, data: ShopData) {
-  const kept = new Set(data.bookings.map((b) => b.id));
-  const had = new Set(before.bookings.map((b) => b.id));
+  // A changed booking is a new object: its old row goes, then it is put back.
+  const kept = new Set(data.bookings);
+  const had = new Set(before.bookings);
   for (const b of before.bookings) {
-    if (!kept.has(b.id)) await sql`delete from barber.bookings where env = ${ENV} and id = ${b.id}`;
+    if (!kept.has(b)) await sql`delete from barber.bookings where env = ${ENV} and id = ${b.id}`;
   }
   for (const b of data.bookings) {
-    if (had.has(b.id)) continue;
+    if (had.has(b)) continue;
     await sql`
       insert into barber.bookings (id, env, date, time, barber, name, phone, created_at, source)
       values (${b.id}, ${ENV}, ${b.date}, ${b.time}, ${b.barber}, ${b.name}, ${b.phone}, ${b.createdAt}, ${b.source})`;
