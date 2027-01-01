@@ -364,7 +364,9 @@ function SheetView({
   });
   const [time, setTime] = React.useState(sheet.kind === "slot" ? sheet.time : next);
   const [until, setUntil] = React.useState(next + 40);
-  const [name, setName] = React.useState("");
+  const [first, setFirst] = React.useState("");
+  const [last, setLast] = React.useState("");
+  const name = `${first.trim()} ${last.trim()}`.trim();
   const [phone, setPhone] = React.useState("");
   const [repeat, setRepeat] = React.useState(false);
   const [sure, setSure] = React.useState(false);
@@ -418,10 +420,16 @@ function SheetView({
     ));
   const who = (
     <>
-      <label>
-        Name
-        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" maxLength={60} />
-      </label>
+      <div className="ad-row">
+        <label>
+          First name
+          <input value={first} onChange={(e) => setFirst(e.target.value)} autoComplete="off" autoCapitalize="words" maxLength={29} />
+        </label>
+        <label>
+          Last name
+          <input value={last} onChange={(e) => setLast(e.target.value)} autoComplete="off" autoCapitalize="words" maxLength={29} />
+        </label>
+      </div>
       <label>
         Phone (optional)
         <PhoneInput value={phone} onChange={setPhone} autoComplete="off" />
@@ -481,7 +489,7 @@ function SheetView({
         <form onSubmit={add}>
           <p>Or book someone in:</p>
           {who}
-          <button type="submit" className="ad-btn" disabled={busy || !name.trim()}>Book this time</button>
+          <button type="submit" className="ad-btn" disabled={busy || !first.trim()}>Book this time</button>
         </form>
       </>
     );
@@ -497,7 +505,7 @@ function SheetView({
             <select value={addTime ?? ""} onChange={(e) => setTime(Number(e.target.value))}>{timeOptions(free)}</select>
           </label>
           {who}
-          <button type="submit" className="ad-btn ad-btn-main" disabled={busy || !name.trim() || addTime === undefined}>Book</button>
+          <button type="submit" className="ad-btn ad-btn-main" disabled={busy || !first.trim() || addTime === undefined}>Book</button>
         </form>
       </>
     );

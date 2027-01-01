@@ -28,7 +28,9 @@ export function BookingFlow() {
   const [date, setDate] = React.useState("");
   const [time, setTime] = React.useState<number | null>(null);
   const [barber, setBarber] = React.useState("");
-  const [name, setName] = React.useState("");
+  const [first, setFirst] = React.useState("");
+  const [last, setLast] = React.useState("");
+  const name = `${first.trim()} ${last.trim()}`.trim();
   const [phone, setPhone] = React.useState("");
   const [tried, setTried] = React.useState(false); // pressed Continue with something missing
   const heading = React.useRef<HTMLHeadingElement>(null);
@@ -175,7 +177,7 @@ export function BookingFlow() {
 
   function submitDetails(e: React.FormEvent) {
     e.preventDefault();
-    const missing = !cleanName(name) ? "name" : !cleanPhone(phone) ? "phone" : null;
+    const missing = !cleanName(first) ? "first" : !cleanName(last) ? "last" : !cleanPhone(phone) ? "phone" : null;
     setTried(missing !== null);
     if (missing) return (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>(`[name=${missing}]`)?.focus();
     go("confirm", "Almost there");
@@ -306,9 +308,14 @@ export function BookingFlow() {
             {title("Your details")}
             <form className="bk-form" onSubmit={submitDetails} noValidate>
               <label>
-                Name
-                <input name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} aria-invalid={tried && !cleanName(name)} required />
-                {tried && !cleanName(name) && <span className="field-bad">Enter your name.</span>}
+                First name
+                <input name="first" value={first} onChange={(e) => setFirst(e.target.value)} autoComplete="given-name" autoCapitalize="words" maxLength={29} aria-invalid={tried && !cleanName(first)} required />
+                {tried && !cleanName(first) && <span className="field-bad">Enter your first name.</span>}
+              </label>
+              <label>
+                Last name
+                <input name="last" value={last} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" autoCapitalize="words" maxLength={29} aria-invalid={tried && !cleanName(last)} required />
+                {tried && !cleanName(last) && <span className="field-bad">Enter your last name.</span>}
               </label>
               <label>
                 Phone number
@@ -323,12 +330,12 @@ export function BookingFlow() {
           <section>
             {step === "confirm" && back("details")}
             {title(step === "done" ? "You're booked" : "Confirm your booking?")}
-            {step === "done" && <p className="bk-sub t-lead">See you then, {name.trim().split(" ")[0]}.</p>}
+            {step === "done" && <p className="bk-sub t-lead">See you then, {first.trim()}.</p>}
             <dl className="bk-summary">
               <div><dt>Day</dt><dd>{formatDate(date)}</dd></div>
               <div><dt>Time</dt><dd>{formatTime(time!)}</dd></div>
               <div><dt>Barber</dt><dd>{who}</dd></div>
-              <div><dt>Name</dt><dd>{name.trim()}</dd></div>
+              <div><dt>Name</dt><dd>{name}</dd></div>
               <div><dt>Phone</dt><dd>{formatPhone(cleanPhone(phone) ?? "")}</dd></div>
             </dl>
             <p className="bk-cash">Nothing to pay now. Cash only, at the shop.</p>
