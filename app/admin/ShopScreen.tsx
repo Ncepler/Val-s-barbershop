@@ -21,6 +21,7 @@ import {
   type ShopData,
 } from "@/lib/booking/schedule";
 import { ding, onSoundChange, soundReady, unlockSound } from "./ding";
+import { Bell, WaitingPopup } from "./Waiting";
 
 const EVERY = 5000;
 
@@ -42,6 +43,9 @@ export function ShopScreen() {
   const [fresh, setFresh] = React.useState<Booking[]>([]); // unseen online bookings
   const known = React.useRef<Set<string> | null>(null);
   const version = React.useRef(0); // bumps on every save, to drop older answers
+  const [tray, setTray] = React.useState(false); // the "no preference" pop-up
+  const popped = React.useRef(new Set<string>()); // ones it has already opened for
+  const bell = React.useRef<HTMLButtonElement>(null);
 
   const date = picked ?? now.date;
 
@@ -54,10 +58,16 @@ export function ShopScreen() {
     if (seen) {
       const arrived = next.bookings.filter((b) => !seen.has(b.id) && b.source === "online");
       if (arrived.length) {
-        setFresh((f) => [...f, ...arrived]);
+        // "No preference" ones get the pop-up in place of the yellow bar.
+        setFresh((f) => [...f, ...arrived.filter((b) => !isUnassigned(b))]);
         ding();
       }
     }
+    const today = todayAtShop().date;
+    const unclaimed = next.bookings.filter((b) => isUnassigned(b) && b.date >= today);
+    if (unclaimed.some((b) => !popped.current.has(b.id))) setTray(true);
+    if (!unclaimed.length) setTray(false);
+    for (const b of unclaimed) popped.current.add(b.id);
     known.current = new Set([...(seen ?? []), ...next.bookings.map((b) => b.id)]);
     // Drop cancelled ones, and keep the rest up to date.
     const latest = new Map(next.bookings.map((b) => [b.id, b]));
@@ -146,9 +156,9 @@ export function ShopScreen() {
   const onDay = data.bookings.filter((b) => b.date === date);
   const at = new Map(onDay.map((b) => [`${b.barber}|${b.time}`, b]));
   const freshIds = new Set(fresh.map((b) => b.id));
-  const waiting = onDay.filter(isUnassigned).sort((a, b) => a.time - b.time || a.createdAt - b.createdAt);
-  const [assignError, setAssignError] = React.useState("");
-  const assign = async (id: string, barber: string) => setAssignError(await act({ type: "assign", id, barber }));
+  const waiting = data.bookings
+    .filter((b) => isUnassigned(b) && b.date >= now.date)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.time - b.time || a.createdAt - b.createdAt);
   const nextSlot = date === now.date ? slots.find((t) => t + 20 > now.minutes) : undefined;
 
   // Start each day at the current time.
@@ -222,33 +232,6 @@ export function ShopScreen() {
           </div>
         )}
 
-        {waiting.length > 0 && (
-          <section className="ad-any" aria-label="No preference">
-            <h2 className="display">No preference: who&apos;s taking them?</h2>
-            {assignError && <p className="ad-warn" role="alert">{assignError}</p>}
-            <ul>
-              {waiting.map((b) => (
-                <li key={b.id}>
-                  <button type="button" className="ad-any-who" onClick={() => setSheet({ kind: "booking", booking: b })}>
-                    <strong>{formatTime(b.time)}</strong> {b.name}
-                  </button>
-                  {BARBER_NAMES.map((barber) => (
-                    <button
-                      key={barber}
-                      type="button"
-                      className="ad-btn"
-                      disabled={at.has(`${barber}|${b.time}`)}
-                      onClick={() => assign(b.id, barber)}
-                    >
-                      {barber}
-                    </button>
-                  ))}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
         {!slots.length ? (
           <p className="ad-closed display">Closed</p>
         ) : (
@@ -289,6 +272,24 @@ export function ShopScreen() {
           </div>
         )}
       </main>
+
+      <Bell ref={bell} count={waiting.length} onOpen={() => setTray(true)} />
+      {/* Waits its turn if the barber is in the middle of something else. */}
+      {tray && !sheet && (
+        <WaitingPopup
+          waiting={waiting}
+          today={now.date}
+          taken={(b, barber) => data.bookings.some((x) => x.date === b.date && x.time === b.time && x.barber === barber)}
+          bell={bell}
+          assign={(id, barber) => act({ type: "assign", id, barber })}
+          details={(b) => {
+            setTray(false);
+            show(b.date);
+            setSheet({ kind: "booking", booking: b });
+          }}
+          close={() => setTray(false)}
+        />
+      )}
 
       {sheet && <SheetView sheet={sheet} date={date} data={data} act={act} close={() => setSheet(null)} />}
     </div>
