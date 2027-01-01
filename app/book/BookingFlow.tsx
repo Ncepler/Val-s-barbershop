@@ -11,6 +11,16 @@ import { DayPicker } from "./DayPicker";
 type Step = "day" | "time" | "barber" | "details" | "confirm" | "done";
 const ORDER: Step[] = ["day", "time", "barber", "details", "confirm"];
 
+type Mine = { id: string; date: string; time: number; barber: string };
+
+const barberName = (b: string) => (b === "any" ? "First available barber" : b);
+
+const calendarLink = (id: string) => (
+  <a href={`/api/calendar?id=${id}`} className="btn bk-calendar">
+    Add to calendar
+  </a>
+);
+
 const pause = () => new Promise((r) => setTimeout(r, 900));
 
 async function fetchDays(): Promise<OpenDay[]> {
@@ -33,6 +43,8 @@ export function BookingFlow() {
   const name = `${first.trim()} ${last.trim()}`.trim();
   const [phone, setPhone] = React.useState("");
   const [tried, setTried] = React.useState(false); // pressed Continue with something missing
+  const [mine, setMine] = React.useState<Mine[]>([]); // booked from this phone
+  const [booked, setBooked] = React.useState(""); // id of the one just made
   const heading = React.useRef<HTMLHeadingElement>(null);
   const ticket = React.useRef(0); // bumps on Back, to drop a step still loading
   const saving = React.useRef(false);
@@ -101,6 +113,22 @@ export function BookingFlow() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
+  // Looked up again on the first step and whenever the phone comes back to the
+  // page, so a booking the shop moved or cancelled shows as it is now.
+  React.useEffect(() => {
+    if (step !== "day") return;
+    const look = () => {
+      if (document.visibilityState !== "visible") return;
+      fetch("/api/mine", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((body) => body && setMine(body.bookings))
+        .catch(() => {}); // booking still works without it
+    };
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [step]);
+
   // Each new step starts at its heading, for scroll position and screen readers.
   React.useEffect(() => {
     if (busy) return;
@@ -110,7 +138,7 @@ export function BookingFlow() {
 
   const day = days?.find((d) => d.date === date);
   const slot = day?.slots.find((s) => s.time === time);
-  const who = barber === "any" ? "First available barber" : barber;
+  const who = barberName(barber);
 
   /** Moves on after a short load, checking the times again on the way. */
   async function go(next: Step, message: string, picked: { date?: string; time?: number | null; barber?: string } = {}) {
@@ -160,6 +188,7 @@ export function BookingFlow() {
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         setBarber(body.booking.barber);
+        setBooked(body.booking.id);
         moveTo("done");
       } else {
         setError(body.error ?? "Something went wrong. Please try again.");
@@ -244,6 +273,28 @@ export function BookingFlow() {
           </div>
         ) : step === "day" ? (
           <section>
+            {mine.length > 0 && (
+              <div className="bk-mine">
+                <h2 className="display">{mine.length > 1 ? "Your bookings" : "You're booked"}</h2>
+                <ul>
+                  {mine.map((b) => (
+                    <li key={b.id}>
+                      <p>
+                        <strong>
+                          {formatDate(b.date)} at {formatTime(b.time)}
+                        </strong>
+                        <br />
+                        {barberName(b.barber)}
+                      </p>
+                      {calendarLink(b.id)}
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  Need to change or cancel? Call <a href={TEL}>{PHONE}</a>.
+                </p>
+              </div>
+            )}
             {title("Pick a day")}
             <DayPicker
               days={days}
@@ -345,6 +396,7 @@ export function BookingFlow() {
               </button>
             ) : (
               <>
+                {calendarLink(booked)}
                 <p>
                   Need to change or cancel? Call <a href={TEL}>{PHONE}</a>.
                 </p>

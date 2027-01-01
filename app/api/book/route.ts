@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { limiter, visitor } from "@/lib/booking/limit";
+import { remember } from "@/lib/booking/mine";
 import { BARBER_NAMES, cleanName, cleanPhone, isDate, isUnassigned, openSlots, todayAtShop, unassignedChair, type Booking } from "@/lib/booking/schedule";
 import { mutate, storageReady } from "@/lib/booking/store";
 
@@ -55,7 +56,8 @@ export async function POST(req: Request) {
       data.bookings.push(made);
       return made;
     });
-    return Response.json({ booking: { date: booking.date, time: booking.time, barber: isUnassigned(booking) ? "any" : booking.barber, name: booking.name } });
+    await remember(booking.id);
+    return Response.json({ booking: { id: booking.id, date: booking.date, time: booking.time, barber: isUnassigned(booking) ? "any" : booking.barber, name: booking.name } });
   } catch (error) {
     refund();
     if (error instanceof Refused) return fail(error.message, error.status);

@@ -27,7 +27,8 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Booking
 
-- `/book` — customers pick a day, time, barber, then leave name and phone. No payment.
+- `/book` — customers pick a day, time, barber, then leave name and phone. No payment. The
+  phone that booked sees it there again (a cookie, no account) and can add it to its calendar.
 - `/admin` — the shop screen (password). Updates every 5 seconds. Bookings, breaks, days off.
 - `lib/booking/` — 20-minute times (from `HOURS`), storage and sign-in. Bookings are kept
   60 days in Supabase, schema `barber` (`supabase/barber.sql`).
