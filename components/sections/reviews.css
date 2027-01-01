@@ -61,3 +61,9 @@
   .review-track { animation: none; padding-left: var(--gutter); }
   .review-set[aria-hidden], .reviews-tools button { display: none; }
 }
+
+/* Without JavaScript there is no second copy, so the row is scrolled by hand. */
+@media (scripting: none) {
+  .review-track { animation: none; }
+  .review-window { overflow-x: auto; }
+}

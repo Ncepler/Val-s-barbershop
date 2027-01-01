@@ -3,6 +3,8 @@ import { Oswald, Inter_Tight } from "next/font/google";
 import "./globals.css";
 import "@/components/kopp/kopp.css";
 import "./shell.css";
+import { NAME } from "@/lib/shop";
+import { DESCRIPTION, SITE_URL } from "@/lib/site";
 
 const oswald = Oswald({
   subsets: ["latin"],
@@ -18,23 +20,20 @@ const interTight = Inter_Tight({
   display: "swap",
 });
 
+const TITLE = "Val's Elegant Barbershop — Barbershop in Roslyn, NY";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://valselegant.com"),
-  title: "Val's Elegant Barbershop — Barbershop in Roslyn, NY",
-  description:
-    "Val and Vlad cut hair at 8 Main St in Roslyn Village. Haircuts, fades, beard trims, and hot towel shaves. Walk in or call (516) 399-2220.",
-  alternates: {
-    canonical: "https://valselegant.com",
-  },
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
   openGraph: {
-    title: "Val's Elegant Barbershop — Barbershop in Roslyn, NY",
-    description:
-      "Val and Vlad cut hair at 8 Main St in Roslyn Village. Haircuts, fades, beard trims, and hot towel shaves. Walk in or call (516) 399-2220.",
-    url: "https://valselegant.com",
-    siteName: "Val's Elegant Barbershop",
+    title: TITLE,
+    description: DESCRIPTION,
+    siteName: NAME,
     locale: "en_US",
     type: "website",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

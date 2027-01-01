@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ClientOnly } from "@/components/ui/ClientOnly";
 import { Section } from "@/components/ui/Section";
 import { REVIEWS } from "@/lib/reviews";
 import { MAPS_URL } from "@/lib/shop";
@@ -55,7 +56,9 @@ export function Reviews() {
         {/* Timed per card, so adding reviews does not speed the row up. */}
         <div className="review-track" style={{ animationDuration: `${REVIEWS.length * 9.4}s` }}>
           <Cards />
-          <Cards copy />
+          <ClientOnly>
+            <Cards copy />
+          </ClientOnly>
         </div>
       </div>
     </Section>

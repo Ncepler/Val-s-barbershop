@@ -5,5 +5,5 @@
 - [ ] Generate the close-up images Higgsfield refused (daily limit): folded hot
       towel, straight razor and brush, scissors and comb in a jar. The hero chair
       is already covered by a cut-out of `public/the-chair.webp`.
-- [ ] Decide on the search description in `app/layout.tsx`: it says "Val and
-      Vlad cut hair" and does not mention Val or Rafael.
+- [ ] Connect the shop's own domain in Vercel, then redeploy. Search and share
+      links follow it by themselves (`lib/site.ts`).

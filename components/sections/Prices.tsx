@@ -1,3 +1,4 @@
+import { ClientOnly } from "@/components/ui/ClientOnly";
 import { Section } from "@/components/ui/Section";
 import { PRICES } from "@/lib/shop";
 import "./sections.css";
@@ -29,9 +30,11 @@ export function Prices() {
             <div className="price-face">
               <Face {...item} />
             </div>
-            <div className="price-face price-fill" aria-hidden="true">
-              <Face {...item} />
-            </div>
+            <ClientOnly>
+              <div className="price-face price-fill" aria-hidden="true">
+                <Face {...item} />
+              </div>
+            </ClientOnly>
           </li>
         ))}
       </ul>

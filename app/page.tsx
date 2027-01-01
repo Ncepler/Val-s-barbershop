@@ -1,12 +1,23 @@
+import type { Metadata } from "next";
 import { BarberDemo } from "@/components/demos/BarberDemo";
+import { BARBERS, HOURS, MAPS_URL, NAME, PRICES, TEL } from "@/lib/shop";
+import { DESCRIPTION, SITE_URL } from "@/lib/site";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const clock = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "BarberShop",
-  name: "Val's Elegant Barbershop",
-  url: "https://valselegant.com",
-  telephone: "(516) 399-2220",
+  name: NAME,
+  description: DESCRIPTION,
+  url: SITE_URL,
+  image: `${SITE_URL}/opengraph-image.png`,
+  telephone: TEL.replace("tel:", ""),
   priceRange: "$",
+  paymentAccepted: "Cash",
   address: {
     "@type": "PostalAddress",
     streetAddress: "8 Main St",
@@ -15,27 +26,19 @@ const JSON_LD = {
     postalCode: "11576",
     addressCountry: "US",
   },
-  sameAs: ["https://share.google/UdcSv1yE5dZ348ZHF"],
-  openingHoursSpecification: [
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Friday"],
-      opens: "09:00",
-      closes: "19:00",
-    },
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: "Thursday",
-      opens: "09:00",
-      closes: "20:00",
-    },
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: "Sunday",
-      opens: "09:00",
-      closes: "18:00",
-    },
-  ],
+  hasMap: MAPS_URL,
+  sameAs: [MAPS_URL],
+  openingHoursSpecification: HOURS.flatMap((day, i) =>
+    day ? [{ "@type": "OpeningHoursSpecification", dayOfWeek: DAYS[i], opens: clock(day.open), closes: clock(day.close) }] : [],
+  ),
+  employee: BARBERS.map((b) => ({ "@type": "Person", name: b.name, jobTitle: "Barber" })),
+  makesOffer: PRICES.map((p) => ({
+    "@type": "Offer",
+    price: p.price.replace("$", ""),
+    priceCurrency: "USD",
+    itemOffered: { "@type": "Service", name: p.name },
+  })),
+  potentialAction: { "@type": "ReserveAction", target: `${SITE_URL}/book` },
 };
 
 export default function Home() {
